@@ -1,0 +1,708 @@
+
+\chapter{状态空间模型}
+
+上一章从牛顿力学和电磁学出发，已经看到很多系统都可以写成一组关于时间的微分方程。那些方程里通常有几类量：一些量描述系统此刻“在哪里”，一些量由外部施加，一些量是我们希望观察或控制的输出。状态空间模型的作用，就是把这些量用统一的数学语言组织起来。
+
+从这一章开始，我们正式使用控制理论中的标准说法。先不依赖具体物理例子，而是给出一般形式。这样做的好处是：无论对象是摆、电路、电机、机器人，还是抽象的动态系统，只要它满足相同的数学结构，就可以用同一套稳定性、可控性、观测性和反馈设计方法来分析。
+
+\section{状态空间的经典定义}
+
+状态空间模型（state-space model）描述的是系统变量如何随时间演化。最一般地，一个连续时间系统（continuous-time system）可以写成
+\begin{equation}
+  \dot{\vect{x}}(t)=\vect{f}\bigl(t,\vect{x}(t),\vect{u}(t)\bigr),
+  \label{eq:general-continuous-state-equation}
+\end{equation}
+并配上输出方程
+\begin{equation}
+  \vect{y}(t)=\vect{h}\bigl(t,\vect{x}(t),\vect{u}(t)\bigr).
+  \label{eq:general-continuous-output-equation}
+\end{equation}
+这里
+\begin{equation}
+  \vect{x}(t)\in\R^n,
+  \qquad
+  \vect{u}(t)\in\R^m,
+  \qquad
+  \vect{y}(t)\in\R^p.
+\end{equation}
+在式 \eqref{eq:general-continuous-state-equation}--\eqref{eq:general-continuous-output-equation} 中，向量 $\vect{x}(t)$ 称为状态（state），$\vect{u}(t)$ 称为输入（input），$\vect{y}(t)$ 称为输出（output）。函数 $\vect{f}$ 称为系统动态，函数 $\vect{h}$ 称为输出映射。
+
+状态的核心含义是：在给定未来输入的情况下，当前状态包含预测系统未来演化所需要的信息。换句话说，如果我们知道某一时刻的 $\vect{x}(t_0)$，并且知道 $t_0$ 之后的输入 $\vect{u}(t)$，那么系统之后怎样变化，就由式 \eqref{eq:general-continuous-state-equation} 决定。状态不一定是所有可测量的量，也不一定是所有物理量；它是一组足够描述系统内部动态的变量。
+
+输入是外部可以施加到系统上的信号。它可以是力、力矩、电压、电流，也可以是一个抽象控制信号。输出是我们关心或能够测量的信号。输出可以等于状态的一部分，也可以是状态和输入的某种函数。控制设计常常关心的是：怎样选择输入 $\vect{u}$，让输出 $\vect{y}$ 具有期望的行为。
+
+上面的定义允许系统显式依赖时间 $t$。如果 $\vect{f}$ 和 $\vect{h}$ 显式依赖 $t$，则称系统是时变系统（time-varying system）；如果不显式依赖 $t$，则称系统是时不变系统（time-invariant system）。时不变系统写作
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x},\vect{u}),
+  \qquad
+  \vect{y}=\vect{h}(\vect{x},\vect{u}).
+  \label{eq:time-invariant-system}
+\end{equation}
+式 \eqref{eq:time-invariant-system} 中不再显式出现 \(t\)。时不变并不是说状态不随时间变化，而是说系统规律本身不随时间改变。同样的状态和输入，在任何时刻都会给出同样的状态变化率。
+
+如果没有外部输入，系统可以写成
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(t,\vect{x}).
+\end{equation}
+这类系统称为自治系统（autonomous system）或无输入系统（unforced system）。很多稳定性分析会先从自治系统开始，因为此时只需要研究系统自身的运动趋势。若系统不显式依赖时间，则进一步写成
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}).
+  \label{eq:autonomous-time-invariant-system}
+\end{equation}
+Lyapunov 稳定性理论最基本的形式通常就是围绕式 \eqref{eq:autonomous-time-invariant-system} 这类系统展开的。
+
+线性状态空间模型（linear state-space model）是状态空间模型中最重要的一类。连续时间线性系统的一般形式为
+\begin{equation}
+  \dot{\vect{x}}(t)=\mat{A}(t)\vect{x}(t)+\mat{B}(t)\vect{u}(t),
+  \label{eq:linear-time-varying-state-equation}
+\end{equation}
+\begin{equation}
+  \vect{y}(t)=\mat{C}(t)\vect{x}(t)+\mat{D}(t)\vect{u}(t).
+  \label{eq:linear-time-varying-output-equation}
+\end{equation}
+其中矩阵尺寸为
+\begin{equation}
+  \mat{A}(t)\in\R^{n\times n},
+  \quad
+  \mat{B}(t)\in\R^{n\times m},
+  \quad
+  \mat{C}(t)\in\R^{p\times n},
+  \quad
+  \mat{D}(t)\in\R^{p\times m}.
+\end{equation}
+在式 \eqref{eq:linear-time-varying-state-equation}--\eqref{eq:linear-time-varying-output-equation} 中，矩阵 $\mat{A}$ 描述状态自身如何影响状态变化，$\mat{B}$ 描述输入如何影响状态变化，$\mat{C}$ 描述状态如何进入输出，$\mat{D}$ 描述输入是否直接进入输出。
+
+如果这些矩阵都是常矩阵，则得到连续时间线性时不变系统（continuous-time linear time-invariant system），常缩写为 LTI 系统（linear time-invariant system）：
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}+\mat{B}\vect{u},
+  \qquad
+  \vect{y}=\mat{C}\vect{x}+\mat{D}\vect{u}.
+  \label{eq:lti-state-space-model}
+\end{equation}
+式 \eqref{eq:lti-state-space-model} 是现代控制理论里最经典的状态空间形式。许多概念，例如稳定性、可控性、观测性、极点配置和最优控制，都可以先在线性时不变系统上清楚地定义。
+
+非线性系统（nonlinear system）则保留一般函数形式：
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x},\vect{u}),
+  \qquad
+  \vect{y}=\vect{h}(\vect{x},\vect{u}).
+  \label{eq:nonlinear-state-space-model}
+\end{equation}
+式 \eqref{eq:nonlinear-state-space-model} 中的 $\vect{f}$ 和 $\vect{h}$ 不一定能写成矩阵乘法。比如它们可以包含三角函数、乘积项、饱和函数或其他非线性项。非线性系统比线性系统更难分析，但也更接近许多真实系统。自适应控制、鲁棒控制和非线性控制中，大量问题都以这类模型为出发点。
+
+离散时间系统（discrete-time system）则用步数 $k$ 描述演化。一般形式为
+\begin{equation}
+  \vect{x}_{k+1}=\vect{f}(k,\vect{x}_k,\vect{u}_k),
+\end{equation}
+\begin{equation}
+  \vect{y}_k=\vect{h}(k,\vect{x}_k,\vect{u}_k).
+\end{equation}
+线性时不变离散系统写作
+\begin{equation}
+  \vect{x}_{k+1}=\mat{A}\vect{x}_k+\mat{B}\vect{u}_k,
+  \qquad
+  \vect{y}_k=\mat{C}\vect{x}_k+\mat{D}\vect{u}_k.
+  \label{eq:discrete-lti-state-space-model}
+\end{equation}
+对比式 \eqref{eq:lti-state-space-model} 和式 \eqref{eq:discrete-lti-state-space-model} 可以看到，连续时间系统描述的是瞬时变化率，离散时间系统描述的是一步到下一步的更新规则。数字控制、采样系统、强化学习和很多计算机实现的控制器，通常都更自然地写成离散时间形式。
+
+在状态空间语言里，所谓系统维数通常指状态维数 $n$。输入维数是 $m$，输出维数是 $p$。一个系统可以是单输入单输出（single-input single-output, SISO）的，也可以是多输入多输出（multi-input multi-output, MIMO）的。若 $m=1$ 且 $p=1$，称为 SISO 系统；若输入或输出不止一个，称为 MIMO 系统。状态空间方法特别适合处理 MIMO 系统，因为它天然用向量和矩阵表示多个变量之间的耦合。
+
+最后要注意，状态空间表示（state-space representation）并不唯一。同一个外部输入输出关系，可能有不同的状态变量选取方式，也可能有不同维数的表示。好的状态选择应该让系统方程尽量清楚、维度尽量合理，并且便于后续分析和控制设计。前一章把位置和速度、电容电压和电感电流放在一起，本质上就是在寻找合适的状态变量；从本章开始，我们会把这种做法系统化。
+
+
+\section{从微分方程到状态空间表示}
+
+上一节给出了状态空间模型的一般定义。这个定义有一个很明显的特征：它把系统写成
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(t,\vect{x},\vect{u}),
+  \label{eq:first-order-vector-form}
+\end{equation}
+也就是一阶向量方程。这里的“一阶”不是说系统只有一个变量，也不是说系统很简单，而是说式 \eqref{eq:first-order-vector-form} 左边只出现状态向量的一阶时间导数 $\dot{\vect{x}}$。状态向量 $\vect{x}$ 本身可以很长，里面可以装位置、速度、电流、电压、温度、浓度等许多变量。
+
+这就自然带来一个问题：很多物理规律原本并不是一阶写出来的。比如 Newton 力学常常给出二阶方程，因为力决定加速度；机械系统里也经常直接看到 $\ddot q$。既然如此，为什么控制理论不直接把二阶方程作为基本形式，而要把它改写成一阶状态方程？
+
+直观地说，控制理论关心的是“现在这一刻需要记住什么，才能预测下一刻”。对一个机械系统来说，只知道位置通常不够，因为同一个位置上，物体可能向左运动，也可能向右运动，速度不同，下一刻的行为就不同。因此真正的当前信息不是单独的 $q$，而是 $q$ 和 $\dot q$ 放在一起。把二阶方程改写成一阶状态方程，并不是把二阶物理丢掉，而是把“位置和速度共同构成当前状态”这件事写清楚。
+
+从数学上看，一阶向量方程也是最统一的形式。给定当前状态 $\vect{x}$ 和输入 $\vect{u}$，式 \eqref{eq:first-order-vector-form} 直接告诉我们状态的瞬时变化方向。可以把它想象成在状态空间中给每一个点指定一个箭头：系统当前在什么点，接下来就沿着哪个方向走。稳定性分析、Lyapunov 方法、线性化、数值积分和反馈设计，都很自然地围绕这种一阶向量场来做。
+
+所以，选择一阶形式不是因为真实世界只是一阶的，而是因为任何有限阶微分方程都可以通过增加状态变量改写成一阶系统。二阶方程仍然存在，只是被放进了更大的状态向量里。这个改写没有损失信息，反而把系统需要记住的信息组织得更清楚。
+
+最简单的情况是一阶微分方程。设系统满足
+\begin{equation}
+  \dot q=f(q,u),
+\end{equation}
+其中 $q$ 是系统变量，$u$ 是输入。因为方程本身已经是一阶的，所以可以直接令
+\begin{equation}
+  x=q.
+\end{equation}
+于是状态方程就是
+\begin{equation}
+  \dot x=f(x,u).
+\end{equation}
+这说明，一阶系统本来就天然具有状态空间形式。此时状态只需要一个变量，因为知道当前的 $q$，再知道之后的输入 $u$，就可以继续计算系统怎样变化。
+
+更常见的是二阶微分方程。比如机械系统经常写成
+\begin{equation}
+  \ddot q=f(q,\dot q,u).
+  \label{eq:second-order-system}
+\end{equation}
+这里未来的运动不仅取决于当前位置 $q$，还取决于当前速度 $\dot q$。因此，只把 $q$ 当作状态是不够的；我们还需要把速度也记下来。最自然的选法是
+\begin{equation}
+  x_1=q,
+  \qquad
+  x_2=\dot q.
+  \label{eq:second-order-state-choice}
+\end{equation}
+于是
+\begin{equation}
+\begin{aligned}
+  \dot x_1 &= x_2,\\
+  \dot x_2 &= f(x_1,x_2,u).
+\end{aligned}
+  \label{eq:second-order-to-first-order}
+\end{equation}
+式 \eqref{eq:second-order-state-choice}--\eqref{eq:second-order-to-first-order} 就是把式 \eqref{eq:second-order-system} 这样的二阶方程改写成两个一阶方程。直观地说，$x_1$ 负责记录“现在在哪里”，$x_2$ 负责记录“现在往哪里动、动得多快”。只有这两个量都知道，系统接下来怎么走才确定。
+
+如果仍然坚持只写二阶方程，当然也不是错误。在机械分析里，二阶形式往往很自然，因为它直接对应力和加速度。但控制理论希望处理的对象不只是机械系统，还包括电路、热系统、化学反应、计算机控制和各种混合系统。不同领域的原始方程形式可能很不一样，而一阶状态方程提供了一个共同语言：不管原系统来自哪里，最后都写成“状态如何变化”。
+
+例如一个质量--弹簧--阻尼系统满足
+\begin{equation}
+  m\ddot q+b\dot q+kq=u.
+  \label{eq:state-space-msd-second-order}
+\end{equation}
+把它整理为
+\begin{equation}
+  \ddot q=-\frac{k}{m}q-\frac{b}{m}\dot q+\frac{1}{m}u.
+\end{equation}
+令 $x_1=q$，$x_2=\dot q$，就得到
+\begin{equation}
+\begin{aligned}
+  \dot x_1 &= x_2,\\
+  \dot x_2 &= -\frac{k}{m}x_1-\frac{b}{m}x_2+\frac{1}{m}u.
+\end{aligned}
+\end{equation}
+如果把两个状态放进向量
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1\\x_2\end{bmatrix},
+\end{equation}
+上式也可以写成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1\\
+    -\frac{k}{m} & -\frac{b}{m}
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\
+    \frac{1}{m}
+  \end{bmatrix}u.
+  \label{eq:state-space-msd-model}
+\end{equation}
+式 \eqref{eq:state-space-msd-model} 正是上一节中线性状态空间模型 \eqref{eq:lti-state-space-model} 的形式。矩阵写法不是新物理，而只是把两条一阶方程压缩成一行更整齐的表达。
+
+一般地，如果系统由一个 $n$ 阶微分方程描述，例如
+\begin{equation}
+  q^{(n)}=f\bigl(q,\dot q,\ddot q,\ldots,q^{(n-1)},u\bigr),
+  \label{eq:nth-order-system}
+\end{equation}
+就可以选取
+\begin{equation}
+  x_1=q,
+  \quad
+  x_2=\dot q,
+  \quad
+  x_3=\ddot q,
+  \quad
+  \ldots,
+  \quad
+  x_n=q^{(n-1)}.
+\end{equation}
+于是得到一组一阶方程：
+\begin{equation}
+\begin{aligned}
+  \dot x_1 &= x_2,\\
+  \dot x_2 &= x_3,\\
+  &\ \vdots\\
+  \dot x_{n-1} &= x_n,\\
+  \dot x_n &= f(x_1,x_2,\ldots,x_n,u).
+\end{aligned}
+  \label{eq:nth-order-to-first-order}
+\end{equation}
+式 \eqref{eq:nth-order-to-first-order} 很重要。它说明高阶微分方程并不一定要作为高阶对象单独处理；只要把式 \eqref{eq:nth-order-system} 中的变量和它的若干阶导数放进状态向量，就可以把它转成一阶系统。现代控制理论通常都建立在一阶状态方程上，原因就在这里：一阶形式把“系统的记忆”全部放进 $\vect{x}$，再用 $\dot{\vect{x}}$ 描述这份记忆如何更新。
+
+如果原方程是线性的，例如
+\begin{equation}
+  q^{(n)}+a_{n-1}q^{(n-1)}+a_{n-2}q^{(n-2)}+\cdots+a_1\dot q+a_0q=b u,
+\end{equation}
+则整理为
+\begin{equation}
+  q^{(n)}=-a_0q-a_1\dot q-\cdots-a_{n-2}q^{(n-2)}-a_{n-1}q^{(n-1)}+b u.
+\end{equation}
+按照同样的状态选择，可以写成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1 & 0 & \cdots & 0\\
+    0 & 0 & 1 & \cdots & 0\\
+    \vdots & \vdots & \vdots & \ddots & \vdots\\
+    0 & 0 & 0 & \cdots & 1\\
+    -a_0 & -a_1 & -a_2 & \cdots & -a_{n-1}
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\0\\\vdots\\0\\b
+  \end{bmatrix}u.
+\end{equation}
+这种形式有时称为伴随形式（companion form）或可控标准形（controllable canonical form）。现在只需要知道：它是把一个高阶线性微分方程系统地改写成矩阵状态方程的一种常见办法。
+
+状态变量的选择并不是唯一的。对于同一个二阶系统，我们可以选 $x_1=q$、$x_2=\dot q$，也可以选其他线性组合，例如把能量相关的量、误差相关的量或经过坐标变换后的量作为状态。只要新的变量仍然包含描述系统未来演化所需的信息，就可以构成合法的状态表示。
+
+不过，状态选择有好坏之分。好的状态变量通常有三个特点。第一，它们有清楚的物理意义或数学意义；第二，写出来的方程尽量简单；第三，它们方便后续做稳定性分析、反馈设计或参数估计。比如机械系统里常选位置和速度，是因为它们正好对应运动的基本信息；电路里常选电容电压和电感电流，是因为它们直接对应系统储存的能量。
+
+本节的重点可以概括成一句话：状态空间方法不是凭空创造一个新系统，而是把原来的动态方程重新组织成一阶向量方程。这个重写过程看似只是符号变化，但它让不同物理领域的系统进入同一种数学框架。后面讨论稳定性、可控性、观测性和自适应控制时，都要建立在这个框架之上。
+
+
+\section{平衡点}
+
+有了状态空间模型以后，最先要看的不是复杂控制器，而是系统在什么地方可以“不动”。这种不动的状态称为平衡点（equilibrium point）。后面讲稳定性、线性化和 Lyapunov 方法时，几乎都要先说清楚：我们到底是在研究哪个平衡点附近的运动。
+
+先考虑没有输入的系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}).
+  \label{eq:equilibrium-autonomous-system}
+\end{equation}
+如果存在一个向量 $\vect{x}_e\in\R^n$，使得
+\begin{equation}
+  \vect{f}(\vect{x}_e)=\vect{0},
+  \label{eq:equilibrium-condition}
+\end{equation}
+则称 $\vect{x}_e$ 是系统的一个平衡点。这里下标 $e$ 来自 equilibrium。这个定义的意思很直接：当系统状态正好等于 $\vect{x}_e$ 时，右边给出的状态变化率是零，所以系统没有瞬时运动趋势。
+
+\begin{proofbox}
+若 $\vect{x}_e$ 满足 $\vect{f}(\vect{x}_e)=\vect{0}$，并且初始状态为 $\vect{x}(0)=\vect{x}_e$，则常值函数
+\begin{equation}
+  \vect{x}(t)=\vect{x}_e
+\end{equation}
+满足系统方程。因为对常值函数求导有
+\begin{equation}
+  \dot{\vect{x}}(t)=\vect{0},
+\end{equation}
+而由平衡点定义又有
+\begin{equation}
+  \vect{f}(\vect{x}(t))=\vect{f}(\vect{x}_e)=\vect{0}.
+\end{equation}
+于是
+\begin{equation}
+  \dot{\vect{x}}(t)=\vect{f}(\vect{x}(t)).
+\end{equation}
+所以如果系统一开始就在平衡点，并且没有外部改变，它会一直停在这个点。
+\end{proofbox}
+
+如果系统带有输入，形式为
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x},\vect{u}),
+  \label{eq:input-system-for-equilibrium}
+\end{equation}
+平衡点就必须和输入一起讨论。通常我们固定一个常值输入 $\vect{u}_e$，然后寻找满足
+\begin{equation}
+  \vect{f}(\vect{x}_e,\vect{u}_e)=\vect{0}
+  \label{eq:input-equilibrium-condition}
+\end{equation}
+的状态 $\vect{x}_e$。此时更准确地说，满足式 \eqref{eq:input-equilibrium-condition} 的 $(\vect{x}_e,\vect{u}_e)$ 是一个平衡状态和对应平衡输入。也就是说，如果输入一直保持为 $\vect{u}_e$，系统状态又正好在 $\vect{x}_e$，那么状态就不会变化。
+
+这个区别很重要。对带输入系统来说，一个状态是不是平衡点，常常取决于输入取什么值。例如一辆车在斜坡上静止，若没有驱动力可能会下滑；但如果施加合适的制动力或驱动力，它就可以停住。同一个位置和速度，在不同输入下可能不是同一种平衡情况。
+
+对线性时不变系统
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}+\mat{B}\vect{u},
+  \label{eq:lti-system-for-equilibrium}
+\end{equation}
+在常值输入 $\vect{u}_e$ 下，平衡状态 $\vect{x}_e$ 满足
+\begin{equation}
+  \mat{A}\vect{x}_e+\mat{B}\vect{u}_e=\vect{0}.
+  \label{eq:lti-equilibrium-condition}
+\end{equation}
+如果 $\mat{A}$ 可逆，则可以直接解出
+\begin{equation}
+  \vect{x}_e=-\mat{A}^{-1}\mat{B}\vect{u}_e.
+  \label{eq:lti-equilibrium-solution}
+\end{equation}
+如果 $\mat{A}$ 不可逆，则式 \eqref{eq:lti-equilibrium-condition} 的平衡点可能不存在，也可能不唯一；这要看方程 $\mat{A}\vect{x}_e=-\mat{B}\vect{u}_e$ 是否有解，以及解是否唯一。
+
+\begin{proofbox}
+对线性系统，平衡状态的定义就是在 $\vect{x}=\vect{x}_e$、$\vect{u}=\vect{u}_e$ 时满足 $\dot{\vect{x}}=\vect{0}$。代入系统方程得
+\begin{equation}
+  \vect{0}=\mat{A}\vect{x}_e+\mat{B}\vect{u}_e.
+\end{equation}
+因此平衡状态必须满足
+\begin{equation}
+  \mat{A}\vect{x}_e+\mat{B}\vect{u}_e=\vect{0}.
+\end{equation}
+若 $\mat{A}$ 可逆，则由式 \eqref{eq:lti-equilibrium-condition} 可得
+\begin{equation}
+  \mat{A}\vect{x}_e=-\mat{B}\vect{u}_e.
+\end{equation}
+两边左乘 $\mat{A}^{-1}$，得到式 \eqref{eq:lti-equilibrium-solution}：
+\begin{equation}
+  \vect{x}_e=-\mat{A}^{-1}\mat{B}\vect{u}_e.
+\end{equation}
+\end{proofbox}
+
+很多教材喜欢把平衡点放到原点来分析。原因很简单：我们关心的往往不是状态的绝对数值，而是状态离平衡点还有多远。如果平衡点是 $\vect{x}_e$，就定义偏差变量
+\begin{equation}
+  \vect{z}=\vect{x}-\vect{x}_e.
+  \label{eq:deviation-variable}
+\end{equation}
+由式 \eqref{eq:deviation-variable} 可见，当 $\vect{x}=\vect{x}_e$ 时，偏差变量就是 $\vect{z}=\vect{0}$。这样，研究系统在 $\vect{x}_e$ 附近的行为，就变成研究新变量 $\vect{z}$ 在原点附近的行为。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95, >=Stealth]
+    \draw[->] (-0.4,0) -- (6.5,0) node[right] {原状态坐标};
+    \fill[cyan!55!blue] (3.1,0) circle (1.8pt) node[above] {$\vect{x}_e$};
+    \draw[<->, cyan!45!blue] (2.15,0.42) -- (4.05,0.42);
+    \node[cyan!45!blue] at (3.1,0.78) {$\vect{x}_e$ 附近};
+    \node[below] at (0,0) {$\vect{x}=\vect{0}$};
+    \node[below] at (5.8,0) {$\vect{x}$};
+
+    \draw[->] (-0.4,-2.85) -- (6.5,-2.85) node[right] {偏差坐标};
+    \fill[orange!85!black] (3.1,-2.85) circle (1.8pt) node[above] {$\vect{z}=\vect{0}$};
+    \draw[<->, orange!80!black] (2.15,-2.43) -- (4.05,-2.43);
+    \node[orange!80!black] at (3.1,-2.07) {原点附近};
+    \node[below] at (0,-2.85) {$\vect{z}=-\vect{x}_e$};
+    \node[below] at (5.8,-2.85) {$\vect{z}$};
+
+    \draw[->, thick, gray!70] (3.1,-0.35) -- (3.1,-1.55)
+      node[midway, right] {$\vect{z}=\vect{x}-\vect{x}_e$};
+  \end{tikzpicture}
+  \caption{用偏差变量把平衡点移动到原点。}
+  \label{fig:deviation-variable-shift}
+\end{figure}
+
+\begin{proofbox}
+设无输入系统为
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}),
+\end{equation}
+并且 $\vect{x}_e$ 是平衡点，即 $\vect{f}(\vect{x}_e)=\vect{0}$。定义
+\begin{equation}
+  \vect{z}=\vect{x}-\vect{x}_e.
+\end{equation}
+因为 $\vect{x}_e$ 是常向量，所以
+\begin{equation}
+  \dot{\vect{z}}=\dot{\vect{x}}.
+\end{equation}
+又因为 $\vect{x}=\vect{z}+\vect{x}_e$，于是
+\begin{equation}
+  \dot{\vect{z}}=\vect{f}(\vect{z}+\vect{x}_e).
+\end{equation}
+当 $\vect{z}=\vect{0}$ 时，
+\begin{equation}
+  \dot{\vect{z}}=\vect{f}(\vect{x}_e)=\vect{0}.
+\end{equation}
+所以在偏差坐标下，原来的平衡点 $\vect{x}_e$ 被移动到了原点。这个几何关系也可以从图 \ref{fig:deviation-variable-shift} 直接看出来。
+\end{proofbox}
+
+因此，后面如果我们说“研究原点的稳定性”，很多时候并不是说真实系统的物理状态一定是零，而是已经按照式 \eqref{eq:deviation-variable} 把某个平衡点平移到了原点。这个约定可以让符号更简单，也让 Lyapunov 函数、线性化和反馈设计写得更整齐。
+
+\section{雅科比矩阵}
+
+平衡点告诉我们系统在哪里可以停住。接下来要准备另一个工具：当状态离某个点稍微偏开一点时，函数值会怎样变化？回答这个问题时，最常用的工具就是雅科比矩阵（Jacobian matrix）。雅科比矩阵可以看作多变量函数的一阶导数。
+
+先从一维函数看起。曲线整体可以弯来弯去，但在某个点附近，如果只看很小的一段，曲线和它在该点的切线会非常接近。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.92, >=Stealth]
+    \draw[->] (-0.25,0) -- (6.25,0) node[right] {$x$};
+    \draw[->] (0,-0.65) -- (0,4.25) node[above] {$f(x)$};
+    \draw[thick, cyan!55!blue, domain=0.55:5.55, samples=100, smooth]
+      plot (\x,{0.13*(\x-3)^3+0.58*(\x-3)+2});
+    \draw[thick, orange!85!black]
+      (1.05,{2+0.58*(1.05-3)}) -- (5.15,{2+0.58*(5.15-3)});
+    \coordinate (xe) at (3,2);
+    \fill[cyan!55!blue] (xe) circle (1.7pt);
+    \draw[dashed] (3,0) node[below] {$x_e$} -- (xe);
+    \node[above left] at (xe) {$(x_e,f(x_e))$};
+    \node[cyan!55!blue, right] at (5.15,3.05) {非线性函数};
+    \node[orange!85!black, right] at (4.55,2.65) {切线近似};
+    \draw[<->, gray!70] (2.35,0.45) -- (3.65,0.45);
+    \node[gray!70] at (3,0.72) {局部邻域};
+  \end{tikzpicture}
+  \caption{一维函数在某一点附近可以用切线近似。}
+  \label{fig:tangent-linear-approximation}
+\end{figure}
+
+图 \ref{fig:tangent-linear-approximation} 中的切线不是说原来的曲线真的变成了直线，而是说在 $x_e$ 附近，如果偏离很小，直线给出的近似通常已经抓住了主要变化趋势。离 $x_e$ 越远，曲线和切线之间的差别越明显，线性近似就越不可靠。
+
+若 $y=f(x)$，在某个点 $x_e$ 附近有一阶近似
+\begin{equation}
+  f(x)\approx f(x_e)+f'(x_e)(x-x_e).
+  \label{eq:scalar-linear-approximation}
+\end{equation}
+式 \eqref{eq:scalar-linear-approximation} 中，$f'(x_e)$ 描述函数在 $x_e$ 附近对小变化的敏感程度。如果 $x$ 增加一点，$f(x)$ 大概增加多少，就由这个导数决定。
+
+对多变量标量函数 $g(\vect{x})$，一阶导数变成梯度。若
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1&x_2&\cdots&x_n\end{bmatrix}\transpose,
+\end{equation}
+则
+\begin{equation}
+  \nabla g(\vect{x})=
+  \begin{bmatrix}
+    \frac{\partial g}{\partial x_1}\\
+    \frac{\partial g}{\partial x_2}\\
+    \vdots\\
+    \frac{\partial g}{\partial x_n}
+  \end{bmatrix}.
+\end{equation}
+在 $\vect{x}_e$ 附近，标量函数的一阶近似为
+\begin{equation}
+  g(\vect{x})\approx g(\vect{x}_e)+\nabla g(\vect{x}_e)\transpose(\vect{x}-\vect{x}_e).
+  \label{eq:scalar-multivariable-linear-approximation}
+\end{equation}
+
+控制系统里的动态函数通常不是标量函数，而是向量函数。例如
+\begin{equation}
+  \vect{f}(\vect{x})=
+  \begin{bmatrix}
+    f_1(\vect{x})\\
+    f_2(\vect{x})\\
+    \vdots\\
+    f_n(\vect{x})
+  \end{bmatrix}.
+\end{equation}
+每个分量 $f_i$ 都是一个多变量标量函数。把这些分量对各个状态变量的偏导数排成矩阵，就得到雅科比矩阵：
+\begin{equation}
+  \frac{\partial \vect{f}}{\partial \vect{x}}(\vect{x})
+  =
+  \begin{bmatrix}
+    \frac{\partial f_1}{\partial x_1} & \frac{\partial f_1}{\partial x_2} & \cdots & \frac{\partial f_1}{\partial x_n}\\
+    \frac{\partial f_2}{\partial x_1} & \frac{\partial f_2}{\partial x_2} & \cdots & \frac{\partial f_2}{\partial x_n}\\
+    \vdots & \vdots & \ddots & \vdots\\
+    \frac{\partial f_n}{\partial x_1} & \frac{\partial f_n}{\partial x_2} & \cdots & \frac{\partial f_n}{\partial x_n}
+  \end{bmatrix}.
+  \label{eq:jacobian-definition}
+\end{equation}
+式 \eqref{eq:jacobian-definition} 中，第 $i$ 行描述 $f_i$ 对所有状态变量的敏感程度；第 $j$ 列描述所有动态分量对 $x_j$ 的敏感程度。
+
+如果 $\vect{f}:\R^n\to\R^m$，也就是输入是 $n$ 维向量、输出是 $m$ 维向量，那么雅科比矩阵的尺寸是
+\begin{equation}
+  \frac{\partial \vect{f}}{\partial \vect{x}}(\vect{x})\in\R^{m\times n}.
+\end{equation}
+行数来自输出分量个数，列数来自输入变量个数。
+
+\begin{proofbox}
+说明雅科比矩阵为什么给出向量函数的一阶近似。设
+\begin{equation}
+  \vect{f}(\vect{x})=\begin{bmatrix}f_1(\vect{x})&\cdots&f_m(\vect{x})\end{bmatrix}\transpose.
+\end{equation}
+对每个标量分量 $f_i$，在 $\vect{x}_e$ 附近都有一阶近似
+\begin{equation}
+  f_i(\vect{x})\approx f_i(\vect{x}_e)+\nabla f_i(\vect{x}_e)\transpose(\vect{x}-\vect{x}_e).
+\end{equation}
+把 $i=1,2,\ldots,m$ 的近似式排在一起，得到
+\begin{equation}
+\begin{aligned}
+  \vect{f}(\vect{x})
+  &\approx
+  \begin{bmatrix}
+    f_1(\vect{x}_e)\\
+    \vdots\\
+    f_m(\vect{x}_e)
+  \end{bmatrix}
+  +
+  \begin{bmatrix}
+    \nabla f_1(\vect{x}_e)\transpose\\
+    \vdots\\
+    \nabla f_m(\vect{x}_e)\transpose
+  \end{bmatrix}
+  (\vect{x}-\vect{x}_e)\\
+  &=\vect{f}(\vect{x}_e)
+  +\frac{\partial \vect{f}}{\partial \vect{x}}(\vect{x}_e)(\vect{x}-\vect{x}_e).
+\end{aligned}
+\end{equation}
+中间那个由各个梯度转置作为行组成的矩阵，正是雅科比矩阵。
+\end{proofbox}
+
+因此，在点 $\vect{x}_e$ 附近，向量函数可以近似写成
+\begin{equation}
+  \vect{f}(\vect{x})\approx \vect{f}(\vect{x}_e)
+  +\mat{J}(\vect{x}_e)(\vect{x}-\vect{x}_e),
+  \label{eq:vector-function-linear-approximation}
+\end{equation}
+其中
+\begin{equation}
+  \mat{J}(\vect{x}_e)=\frac{\partial \vect{f}}{\partial \vect{x}}(\vect{x}_e).
+  \label{eq:jacobian-at-equilibrium}
+\end{equation}
+如果 $\vect{x}_e$ 是无输入系统的平衡点，那么 $\vect{f}(\vect{x}_e)=\vect{0}$，上式进一步变成
+\begin{equation}
+  \vect{f}(\vect{x})\approx \mat{J}(\vect{x}_e)(\vect{x}-\vect{x}_e).
+  \label{eq:vector-function-linear-approx-equilibrium}
+\end{equation}
+式 \eqref{eq:vector-function-linear-approx-equilibrium} 正是后面做非线性系统线性化的基础。到这里，线性化所需要的两个前置知识已经按顺序准备好了：平衡点给出展开位置，雅科比矩阵给出一阶近似的斜率。
+
+\section{局部线性化}
+
+现在可以正式讲局部线性化。前一节已经用式 \eqref{eq:vector-function-linear-approximation} 说明，非线性函数在某一点附近可以用雅科比矩阵给出一阶近似；再前一节已经用式 \eqref{eq:deviation-variable} 和图 \ref{fig:deviation-variable-shift} 说明，平衡点可以通过偏差变量移动到原点。因此局部线性化不再需要重新解释“切线近似”和“平移原点”，而是把这两个工具组合起来。
+
+先考虑无输入系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}).
+  \label{eq:unforced-nonlinear-system-linearization}
+\end{equation}
+设 $\vect{x}_e$ 是一个平衡点，即
+\begin{equation}
+  \vect{f}(\vect{x}_e)=\vect{0}.
+  \label{eq:unforced-equilibrium-linearization}
+\end{equation}
+由式 \eqref{eq:deviation-variable} 的偏差变量思想，令
+\begin{equation}
+  \vect{z}=\vect{x}-\vect{x}_e.
+  \label{eq:linearization-deviation-variable}
+\end{equation}
+因为 $\vect{x}_e$ 是常向量，所以 $\dot{\vect{z}}=\dot{\vect{x}}$。代回原系统，得到偏差变量下的精确系统
+\begin{equation}
+  \dot{\vect{z}}=\vect{f}(\vect{x}_e+\vect{z}).
+  \label{eq:exact-deviation-system}
+\end{equation}
+到式 \eqref{eq:exact-deviation-system} 为止仍然没有近似；它只是换了坐标。真正的线性化发生在下一步：当 $\vect{z}$ 很小时，用式 \eqref{eq:vector-function-linear-approximation} 的雅科比一阶近似来代替右边的非线性函数。
+
+这里再明确一个常用记号：
+\begin{equation}
+  \left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{\vect{x}=\vect{x}_e}
+  \label{eq:jacobian-evaluation-notation}
+\end{equation}
+表示先求出雅科比矩阵 $\frac{\partial \vect{f}}{\partial \vect{x}}(\vect{x})$，再把 $\vect{x}=\vect{x}_e$ 代进去。这样得到的是一个具体矩阵，通常记为 $\mat{A}$。
+
+\begin{proofbox}
+由式 \eqref{eq:vector-function-linear-approximation} 的雅科比一阶近似公式，在 $\vect{x}_e$ 附近有
+\begin{equation}
+  \vect{f}(\vect{x})\approx \vect{f}(\vect{x}_e)
+  +\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{\vect{x}=\vect{x}_e}
+  (\vect{x}-\vect{x}_e).
+\end{equation}
+令
+\begin{equation}
+  \mat{A}=\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{\vect{x}=\vect{x}_e}.
+\end{equation}
+又因为 $\vect{x}_e$ 是平衡点，所以 $\vect{f}(\vect{x}_e)=\vect{0}$。再代入 $\vect{z}=\vect{x}-\vect{x}_e$，得到
+\begin{equation}
+  \vect{f}(\vect{x})\approx \mat{A}\vect{z}.
+\end{equation}
+由于 $\dot{\vect{z}}=\dot{\vect{x}}=\vect{f}(\vect{x})$，于是
+\begin{equation}
+  \dot{\vect{z}}\approx \mat{A}\vect{z}.
+  \label{eq:unforced-local-linearization-approx}
+\end{equation}
+这说明，无输入非线性系统在平衡点附近，可以近似看成一个线性系统。
+\end{proofbox}
+
+因此，无输入系统在平衡点附近的局部线性化模型通常写成
+\begin{equation}
+  \dot{\vect{z}}=\mat{A}\vect{z},
+  \qquad
+  \mat{A}=\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{\vect{x}=\vect{x}_e}.
+  \label{eq:unforced-local-linearization}
+\end{equation}
+式 \eqref{eq:unforced-local-linearization} 中的等号是一种模型写法。它的意思不是说原来的非线性系统真的变成了线性系统，而是说我们保留一阶项，忽略更小的高阶项。更严格地说，如果 $\vect{f}$ 足够光滑，那么可以写成
+\begin{equation}
+  \dot{\vect{z}}=\mat{A}\vect{z}+\vect{r}(\vect{z}),
+  \label{eq:local-linearization-with-remainder}
+\end{equation}
+其中 $\vect{r}(\vect{z})$ 是高阶余项。当 $\vect{z}$ 很小时，$\vect{r}(\vect{z})$ 相比一阶项更小，所以线性模型可以描述平衡点附近的主要运动趋势。
+
+再考虑带输入系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x},\vect{u}).
+  \label{eq:input-nonlinear-system-linearization}
+\end{equation}
+设 $(\vect{x}_e,\vect{u}_e)$ 是一个平衡对，即
+\begin{equation}
+  \vect{f}(\vect{x}_e,\vect{u}_e)=\vect{0}.
+  \label{eq:input-equilibrium-linearization}
+\end{equation}
+定义状态偏差和输入偏差
+\begin{equation}
+  \vect{z}=\vect{x}-\vect{x}_e,
+  \qquad
+  \vect{v}=\vect{u}-\vect{u}_e.
+  \label{eq:state-input-deviation-variables}
+\end{equation}
+也就是说，式 \eqref{eq:state-input-deviation-variables} 中的 $\vect{z}$ 描述状态离平衡状态有多远，$\vect{v}$ 描述输入离维持平衡所需的输入有多远。于是
+\begin{equation}
+  \dot{\vect{z}}=\vect{f}(\vect{x}_e+\vect{z},\vect{u}_e+\vect{v}).
+  \label{eq:exact-input-deviation-system}
+\end{equation}
+式 \eqref{eq:exact-input-deviation-system} 仍然是精确改写，还没有近似。
+
+\begin{figure}[H]
+  \centering
+  \makebox[\textwidth][c]{%
+  \begin{tikzpicture}[>=Stealth]
+    \node[draw, rounded corners=2mm, fill=cyan!5, minimum width=3.65cm, minimum height=1.0cm] (nonlinear) at (0,0)
+      {非线性系统 $\dot{\vect{x}}=\vect{f}(\vect{x},\vect{u})$};
+    \node[draw, rounded corners=2mm, fill=gray!8, minimum width=3.25cm, minimum height=0.9cm] (eq) at (-0.55,-2.0)
+      {平衡对 $(\vect{x}_e,\vect{u}_e)$};
+    \node[draw, rounded corners=2mm, fill=orange!8, minimum width=3.45cm, minimum height=1.0cm] (delta) at (6.0,0)
+      {偏差变量 $\vect{z},\vect{v}$};
+    \node[draw, rounded corners=2mm, fill=green!8, minimum width=3.85cm, minimum height=1.0cm] (linear) at (12.25,0)
+      {线性近似 $\dot{\vect{z}}=\mat{A}\vect{z}+\mat{B}\vect{v}$};
+    \draw[->, thick] (nonlinear.east) -- node[above=3pt, midway, fill=white, inner sep=1.2pt] {在平衡附近观察} (delta.west);
+    \draw[->, thick] (eq.east) -| node[pos=0.32, below=3pt, fill=white, inner sep=1.2pt] {作为展开点} (delta.south);
+    \draw[->, thick] (delta.east) -- node[above=3pt, midway, fill=white, inner sep=1.2pt] {保留一阶项} (linear.west);
+  \end{tikzpicture}%
+  }
+  \caption{带输入系统在平衡对附近的局部线性化流程。}
+  \label{fig:input-local-linearization-flow}
+\end{figure}
+
+\begin{proofbox}
+把 $\vect{f}$ 看成关于两个变量 $\vect{x}$ 和 $\vect{u}$ 的向量函数。在 $(\vect{x}_e,\vect{u}_e)$ 附近，一阶近似为
+\begin{equation}
+\begin{aligned}
+  \vect{f}(\vect{x},\vect{u})
+  \approx{}& \vect{f}(\vect{x}_e,\vect{u}_e)
+  +\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{(\vect{x}_e,\vect{u}_e)}
+  (\vect{x}-\vect{x}_e) \\
+  &+\left.\frac{\partial \vect{f}}{\partial \vect{u}}\right|_{(\vect{x}_e,\vect{u}_e)}
+  (\vect{u}-\vect{u}_e).
+\end{aligned}
+\end{equation}
+定义
+\begin{equation}
+  \mat{A}=\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{(\vect{x}_e,\vect{u}_e)},
+  \qquad
+  \mat{B}=\left.\frac{\partial \vect{f}}{\partial \vect{u}}\right|_{(\vect{x}_e,\vect{u}_e)}.
+\end{equation}
+又因为 $(\vect{x}_e,\vect{u}_e)$ 是平衡对，所以 $\vect{f}(\vect{x}_e,\vect{u}_e)=\vect{0}$。再代入 $\vect{z}=\vect{x}-\vect{x}_e$ 和 $\vect{v}=\vect{u}-\vect{u}_e$，得到
+\begin{equation}
+  \vect{f}(\vect{x},\vect{u})\approx \mat{A}\vect{z}+\mat{B}\vect{v}.
+\end{equation}
+因此带输入系统在平衡对附近的线性化模型为
+\begin{equation}
+  \dot{\vect{z}}\approx \mat{A}\vect{z}+\mat{B}\vect{v}.
+  \label{eq:input-local-linearization-approx}
+\end{equation}
+\end{proofbox}
+
+所以，带输入非线性系统的局部线性化通常写成
+\begin{equation}
+  \dot{\vect{z}}=\mat{A}\vect{z}+\mat{B}\vect{v},
+  \label{eq:input-local-linearization}
+\end{equation}
+其中
+\begin{equation}
+  \mat{A}=\left.\frac{\partial \vect{f}}{\partial \vect{x}}\right|_{(\vect{x}_e,\vect{u}_e)},
+  \qquad
+  \mat{B}=\left.\frac{\partial \vect{f}}{\partial \vect{u}}\right|_{(\vect{x}_e,\vect{u}_e)}.
+  \label{eq:input-local-linearization-matrices}
+\end{equation}
+式 \eqref{eq:input-local-linearization}--\eqref{eq:input-local-linearization-matrices} 中，矩阵 $\mat{A}$ 描述状态偏差如何影响状态变化率，矩阵 $\mat{B}$ 描述输入偏差如何影响状态变化率。在线性控制里经常出现的 $\mat{A}$ 和 $\mat{B}$，在这里就从非线性系统的一阶近似自然地出现了。图 \ref{fig:input-local-linearization-flow} 给出了这一过程的结构。
+
+局部线性化的价值在于，它给我们一座桥。原系统是非线性的，但平衡点附近可以先用线性系统来理解。于是特征值、稳定性、反馈增益、可控性这些线性系统工具，就可以作为分析非线性系统的第一步。不过也要记住，线性化只描述局部行为；离平衡点太远以后，高阶项可能变得重要，线性模型就不能再代表原系统的真实运动。

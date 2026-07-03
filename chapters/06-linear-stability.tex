@@ -1,0 +1,532 @@
+\chapter{线性系统稳定性}
+
+第五章建立的是一般稳定性语言：什么叫稳定，什么叫渐近稳定，怎样用 Lyapunov 函数、LaSalle 不变性原理和 Barbalat 引理判断收敛。现在把这些工具放到一类最常见、也最容易计算的系统上：
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}.
+\end{equation}
+这类系统称为连续时间线性时不变系统（continuous-time linear time-invariant system）。这里“线性”表示右端对状态 \(\vect{x}\) 是线性的，“时不变”表示矩阵 \(\mat{A}\) 不随时间改变。
+
+线性系统非常重要，不只是因为它简单。更重要的是，很多非线性系统在平衡点附近都可以近似成线性系统；很多闭环系统在局部分析时，也会先被整理成线性系统或近似线性系统。因此，线性系统稳定性既是一个独立主题，也是后面理解更复杂系统稳定性的基础。
+
+\section{线性系统的解}
+
+先从一维系统开始。若
+\begin{equation}
+  \dot{x}=a x,
+\end{equation}
+其中 \(a\) 是常数，那么它的解是
+\begin{equation}
+  x(t)=e^{at}x(0).
+\end{equation}
+这个公式说明，系统状态的变化完全由指数项 \(e^{at}\) 决定。当 \(a<0\) 时，指数衰减，状态趋于零；当 \(a>0\) 时，指数增长，状态发散；当 \(a=0\) 时，状态保持不变。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.35cm,y=0.75cm,>=Stealth]
+    \draw[->, thick] (0,0) -- (4.0,0) node[right] {$t$};
+    \draw[->, thick] (0,0) -- (0,4.0) node[above] {$e^{at}$};
+    \draw[gray!35] (0,1) -- (3.8,1);
+    \node[left] at (0,1) {$1$};
+    \draw[thick, cyan!60!blue, domain=0:3.7, samples=100, variable=\t]
+      plot ({\t},{exp(-0.85*\t)});
+    \draw[thick, gray!65, domain=0:3.7, samples=2, variable=\t]
+      plot ({\t},{1});
+    \draw[thick, red!70!black, domain=0:3.7, samples=100, variable=\t]
+      plot ({\t},{exp(0.34*\t)});
+    \node[cyan!60!blue, right] at (3.0,0.18) {$a<0$};
+    \node[gray!65, right] at (3.0,1.18) {$a=0$};
+    \node[red!70!black, right] at (2.75,3.0) {$a>0$};
+    \node[below] at (1.9,-0.45) {同一个初始误差，会被指数项衰减、保持或放大};
+  \end{tikzpicture}
+  \caption{一维线性系统中指数项决定状态的长期趋势。}
+  \label{fig:scalar-exponential-trends}
+\end{figure}
+
+多维线性系统
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}
+  \label{eq:linear-homogeneous-system}
+\end{equation}
+可以看成这个一维公式的矩阵版本。它的解写为
+\begin{equation}
+  \vect{x}(t)=e^{\mat{A}t}\vect{x}(0).
+  \label{eq:matrix-exponential-solution}
+\end{equation}
+这里的 \(e^{\mat{A}t}\) 称为矩阵指数（matrix exponential）。它不是把矩阵每个元素分别取指数，而是通过幂级数定义：
+\begin{equation}
+  e^{\mat{A}t}
+  =
+  \mat{I}
+  +\mat{A}t
+  +\frac{(\mat{A}t)^2}{2!}
+  +\frac{(\mat{A}t)^3}{3!}
+  +\cdots .
+  \label{eq:matrix-exponential-definition}
+\end{equation}
+这个定义和标量指数
+\begin{equation}
+  e^{at}
+  =
+  1+at+\frac{(at)^2}{2!}+\frac{(at)^3}{3!}+\cdots
+\end{equation}
+完全对应，只是把标量 \(a\) 换成了矩阵 \(\mat{A}\)，把数字 \(1\) 换成了单位矩阵 \(\mat{I}\)。
+
+\begin{proofbox}
+验证式 \eqref{eq:matrix-exponential-solution} 确实是系统 \eqref{eq:linear-homogeneous-system} 的解。由矩阵指数的定义 \eqref{eq:matrix-exponential-definition} 可得
+\begin{align}
+  \frac{\dd}{\dd t}e^{\mat{A}t}
+  &=
+  \frac{\dd}{\dd t}
+  \left(
+  \mat{I}
+  +\mat{A}t
+  +\frac{\mat{A}^2t^2}{2!}
+  +\frac{\mat{A}^3t^3}{3!}
+  +\cdots
+  \right) \notag\\
+  &=
+  \mat{A}
+  +\mat{A}^2t
+  +\frac{\mat{A}^3t^2}{2!}
+  +\cdots \notag\\
+  &=
+  \mat{A}
+  \left(
+  \mat{I}
+  +\mat{A}t
+  +\frac{\mat{A}^2t^2}{2!}
+  +\cdots
+  \right) \notag\\
+  &=
+  \mat{A}e^{\mat{A}t}.
+\end{align}
+因此，如果 \(\vect{x}(t)=e^{\mat{A}t}\vect{x}(0)\)，就有
+\begin{equation}
+  \dot{\vect{x}}(t)
+  =
+  \frac{\dd}{\dd t}e^{\mat{A}t}\vect{x}(0)
+  =
+  \mat{A}e^{\mat{A}t}\vect{x}(0)
+  =
+  \mat{A}\vect{x}(t).
+\end{equation}
+同时 \(t=0\) 时有 \(e^{\mat{A}0}=\mat{I}\)，所以 \(\vect{x}(0)=\mat{I}\vect{x}(0)\)。因此式 \eqref{eq:matrix-exponential-solution} 满足系统方程和初始条件。
+\end{proofbox}
+
+图 \ref{fig:scalar-exponential-trends} 给出了一维直觉；式 \eqref{eq:matrix-exponential-solution} 则说明，多维线性系统的稳定性本质上就是研究 \(e^{\mat{A}t}\) 随时间会不会衰减。如果 \(e^{\mat{A}t}\) 把任意初始状态都压向零，那么原点渐近稳定；如果它在某些方向上放大状态，那么系统就不稳定。
+
+\section{特征值与稳定性}
+
+矩阵指数看起来仍然有点抽象。为了看清楚它的含义，先考虑一个最简单的情形：\(\mat{A}\) 有一组线性无关的特征向量。设
+\begin{equation}
+  \mat{A}\vect{v}_i=\lambda_i\vect{v}_i,
+\end{equation}
+其中 \(\lambda_i\) 是特征值（eigenvalue），\(\vect{v}_i\) 是对应的特征向量（eigenvector）。如果初始状态正好沿着某个特征向量方向，
+\begin{equation}
+  \vect{x}(0)=c_i\vect{v}_i,
+\end{equation}
+那么系统运动会保持在这个方向上，并且
+\begin{equation}
+  \vect{x}(t)=c_i e^{\lambda_i t}\vect{v}_i.
+\end{equation}
+也就是说，特征向量给出系统的特殊运动方向，特征值决定这些方向上的增长、衰减或振荡。
+
+如果 \(\lambda_i\) 是实数，那么判断很直接。若 \(\lambda_i<0\)，对应方向衰减；若 \(\lambda_i>0\)，对应方向增长；若 \(\lambda_i=0\)，对应方向既不衰减也不增长。
+
+如果特征值是复数，通常写成
+\begin{equation}
+  \lambda_i=\alpha_i+\mathrm{j}\omega_i,
+\end{equation}
+其中 \(\alpha_i\) 是实部，\(\omega_i\) 是虚部。对应的指数为
+\begin{equation}
+  e^{\lambda_i t}
+  =
+  e^{\alpha_i t}e^{\mathrm{j}\omega_i t}.
+\end{equation}
+其中 \(e^{\alpha_i t}\) 决定幅值是衰减还是增长，\(e^{\mathrm{j}\omega_i t}\) 决定振荡。因此，连续时间线性系统的稳定性主要看特征值实部（real part）。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95,>=Stealth]
+    \fill[green!8] (-3.2,-2.3) rectangle (0,2.3);
+    \fill[red!6] (0,-2.3) rectangle (3.2,2.3);
+    \draw[->, thick] (-3.4,0) -- (3.5,0) node[right] {$\operatorname{Re}(\lambda)$};
+    \draw[->, thick] (0,-2.45) -- (0,2.55) node[above] {$\operatorname{Im}(\lambda)$};
+    \draw[dashed, gray!70] (0,-2.25) -- (0,2.25);
+    \node[green!45!black] at (-1.75,2.0) {左半平面：衰减};
+    \node[red!65!black] at (1.75,2.0) {右半平面：增长};
+    \fill[cyan!60!blue] (-1.7,1.0) circle (2.5pt) node[above left] {$-1+\mathrm{j}$};
+    \fill[cyan!60!blue] (-1.7,-1.0) circle (2.5pt) node[below left] {$-1-\mathrm{j}$};
+    \fill[orange!85!black] (0,1.45) circle (2.5pt) node[right] {$\mathrm{j}\omega$};
+    \fill[orange!85!black] (0,-1.45) circle (2.5pt) node[right] {$-\mathrm{j}\omega$};
+    \fill[red!70!black] (1.25,0.75) circle (2.5pt) node[above right] {$1+0.6\mathrm{j}$};
+    \node[align=center] at (0,-3.0)
+      {实部决定幅值变化，虚部决定振荡频率};
+  \end{tikzpicture}
+  \caption{连续时间线性系统中特征值位置与稳定性的关系。}
+  \label{fig:eigenvalue-plane-stability}
+\end{figure}
+
+\begin{equation}
+  \operatorname{Re}(\lambda_i)<0
+  \quad\Longrightarrow\quad
+  \text{对应模态衰减},
+\end{equation}
+\begin{equation}
+  \operatorname{Re}(\lambda_i)>0
+  \quad\Longrightarrow\quad
+  \text{对应模态增长},
+\end{equation}
+\begin{equation}
+  \operatorname{Re}(\lambda_i)=0
+  \quad\Longrightarrow\quad
+  \text{对应模态不衰减，可能保持或振荡}.
+\end{equation}
+
+\begin{examplebox}
+考虑二维系统
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    -1 & 0\\
+    0 & -3
+  \end{bmatrix}
+  \vect{x}.
+\end{equation}
+它等价于
+\begin{equation}
+  \dot{x}_1=-x_1,
+  \qquad
+  \dot{x}_2=-3x_2.
+\end{equation}
+解为
+\begin{equation}
+  x_1(t)=e^{-t}x_1(0),
+  \qquad
+  x_2(t)=e^{-3t}x_2(0).
+\end{equation}
+两个方向都衰减，所以原点渐近稳定。第二个方向的特征值是 \(-3\)，比第一个方向的 \(-1\) 更负，因此 \(x_2\) 衰减得更快。
+\end{examplebox}
+
+\begin{examplebox}
+考虑系统
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1\\
+    -1 & 0
+  \end{bmatrix}
+  \vect{x}.
+\end{equation}
+它等价于
+\begin{equation}
+  \dot{x}_1=x_2,
+  \qquad
+  \dot{x}_2=-x_1.
+\end{equation}
+这个系统的特征值是 \(\lambda=\pm \mathrm{j}\)，实部都等于零。它的运动是围绕原点的周期振荡。轨迹不会跑远，所以原点是 Lyapunov 稳定的；但轨迹也不会收敛到原点，所以原点不是渐近稳定的。
+\end{examplebox}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.9,>=Stealth]
+    \begin{scope}
+      \draw[->, thick] (-2.3,0) -- (2.4,0) node[right] {$x_1$};
+      \draw[->, thick] (0,-1.8) -- (0,1.9) node[above] {$x_2$};
+      \fill (0,0) circle (1.7pt);
+      \draw[->, thick, cyan!60!blue] (-2.0,1.4) .. controls (-1.1,0.75) and (-0.55,0.35) .. (-0.12,0.08);
+      \draw[->, thick, cyan!60!blue] (2.0,1.2) .. controls (1.1,0.65) and (0.55,0.28) .. (0.12,0.06);
+      \draw[->, thick, cyan!60!blue] (-1.9,-1.3) .. controls (-1.0,-0.65) and (-0.48,-0.28) .. (-0.1,-0.06);
+      \draw[->, thick, cyan!60!blue] (1.9,-1.4) .. controls (1.0,-0.75) and (0.5,-0.32) .. (0.1,-0.07);
+      \node at (0,-2.35) {特征值实部为负：轨迹向原点收敛};
+    \end{scope}
+    \begin{scope}[xshift=7.0cm]
+      \draw[->, thick] (-2.3,0) -- (2.4,0) node[right] {$x_1$};
+      \draw[->, thick] (0,-1.8) -- (0,1.9) node[above] {$x_2$};
+      \fill (0,0) circle (1.7pt);
+      \draw[->, thick, orange!85!black] (1.55,0) arc (0:320:1.55);
+      \draw[->, thick, orange!85!black] (0.9,0) arc (0:320:0.9);
+      \draw[->, thick, orange!85!black] (-1.95,0) arc (180:500:1.95);
+      \node at (0,-2.35) {特征值在虚轴上：轨迹振荡但不收敛};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{稳定节点和中心振荡的相图直观比较。}
+  \label{fig:stable-node-vs-center}
+\end{figure}
+
+图 \ref{fig:eigenvalue-plane-stability} 从复平面角度说明了特征值实部的重要性，图 \ref{fig:stable-node-vs-center} 则从相图角度对比了“收敛”和“只振荡不收敛”的区别。对于连续时间线性系统，有一个核心判据：系统 \(\dot{\vect{x}}=\mat{A}\vect{x}\) 的原点渐近稳定，当且仅当 \(\mat{A}\) 的所有特征值实部都严格小于零。
+\begin{equation}
+  \operatorname{Re}(\lambda_i(\mat{A}))<0,
+  \qquad i=1,\ldots,n.
+  \label{eq:linear-eigenvalue-stability}
+\end{equation}
+这个判据把稳定性问题变成了矩阵特征值问题。它也是线性控制理论最基本的判断标准之一。
+
+\section{Hurwitz 矩阵}
+
+如果一个实矩阵 \(\mat{A}\) 的所有特征值都位于复平面的左半平面，也就是满足
+\begin{equation}
+  \operatorname{Re}(\lambda_i(\mat{A}))<0,
+  \qquad i=1,\ldots,n,
+\end{equation}
+那么称 \(\mat{A}\) 是 Hurwitz 矩阵（Hurwitz matrix），也常说 \(\mat{A}\) 是稳定矩阵。
+
+这个定义非常短，但在控制里出现得极其频繁。说矩阵 \(\mat{A}\) 是 Hurwitz，本质上就是在说系统
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}
+\end{equation}
+的原点是渐近稳定的。
+
+为什么要专门给它一个名字？因为在控制分析中，稳定矩阵会反复出现。与其每次都说“所有特征值实部严格小于零”，不如直接说 \(\mat{A}\) 是 Hurwitz。这个名字把一个特征值条件压缩成了一个标准术语，使后面的推导更简洁。
+
+\begin{examplebox}
+矩阵
+\begin{equation}
+  \mat{A}_1=
+  \begin{bmatrix}
+    -2 & 0\\
+    0 & -5
+  \end{bmatrix}
+\end{equation}
+的特征值为 \(-2\) 和 \(-5\)，都在左半平面，所以 \(\mat{A}_1\) 是 Hurwitz 矩阵。
+
+矩阵
+\begin{equation}
+  \mat{A}_2=
+  \begin{bmatrix}
+    0 & 1\\
+    -1 & 0
+  \end{bmatrix}
+\end{equation}
+的特征值为 \(\pm\mathrm{j}\)，实部等于零，所以它不是 Hurwitz 矩阵。对应系统会持续振荡，但不会渐近收敛到原点。
+\end{examplebox}
+
+Hurwitz 条件是一个很干净的频域或代数判据。不过，在 Lyapunov 方法里，我们还需要另一种等价语言：能不能找到一个正定矩阵 \(\mat{P}\)，使得二次型 Lyapunov 函数沿系统严格下降？这就引出 Lyapunov 方程。
+
+\section{二次型 Lyapunov 函数}
+
+对线性系统 \eqref{eq:linear-homogeneous-system}，最常用的 Lyapunov 函数候选是二次型（quadratic form）
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\mat{P}\vect{x},
+  \label{eq:quadratic-lyapunov-linear}
+\end{equation}
+其中 \(\mat{P}\) 是对称正定矩阵。这里要求 \(\mat{P}\) 正定，是为了保证
+\begin{equation}
+  V(\vect{x})>0,
+  \qquad \vect{x}\ne\vect{0},
+\end{equation}
+并且
+\begin{equation}
+  V(\vect{0})=0.
+\end{equation}
+所以 \(V\) 可以作为状态离原点远近的能量指标。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.0,>=Stealth]
+    \draw[->, thick] (-3.2,0) -- (3.3,0) node[right] {$x_1$};
+    \draw[->, thick] (0,-2.3) -- (0,2.4) node[above] {$x_2$};
+    \begin{scope}[rotate=22]
+      \draw[thick, cyan!60!blue] (0,0) ellipse (0.85 and 0.45);
+      \draw[thick, cyan!60!blue] (0,0) ellipse (1.55 and 0.82);
+      \draw[thick, cyan!60!blue] (0,0) ellipse (2.35 and 1.25);
+    \end{scope}
+    \node[cyan!60!blue] at (2.35,1.35) {$V(\vect{x})=c$};
+    \fill (0,0) circle (1.8pt) node[below right] {原点};
+    \draw[->, thick, orange!85!black] (2.25,1.15) -- (1.48,0.68);
+    \draw[->, thick, orange!85!black] (-2.2,1.0) -- (-1.38,0.58);
+    \draw[->, thick, orange!85!black] (1.7,-1.1) -- (0.92,-0.55);
+    \draw[->, thick, orange!85!black] (-1.6,-1.15) -- (-0.88,-0.58);
+    \node[align=center] at (0,-2.85)
+      {\(\dot V<0\) 表示轨迹穿过等值线向内走，能量不断下降};
+  \end{tikzpicture}
+  \caption{二次型 Lyapunov 函数的等值线。}
+  \label{fig:quadratic-lyapunov-level-sets}
+\end{figure}
+
+图 \ref{fig:quadratic-lyapunov-level-sets} 显示了式 \eqref{eq:quadratic-lyapunov-linear} 的等值线直觉。沿系统 \(\dot{\vect{x}}=\mat{A}\vect{x}\) 求导，得到
+\begin{align}
+  \dot V(\vect{x})
+  &=
+  \dot{\vect{x}}\transpose\mat{P}\vect{x}
+  +
+  \vect{x}\transpose\mat{P}\dot{\vect{x}} \notag\\
+  &=
+  (\mat{A}\vect{x})\transpose\mat{P}\vect{x}
+  +
+  \vect{x}\transpose\mat{P}\mat{A}\vect{x} \notag\\
+  &=
+  \vect{x}\transpose\mat{A}\transpose\mat{P}\vect{x}
+  +
+  \vect{x}\transpose\mat{P}\mat{A}\vect{x} \notag\\
+  &=
+  \vect{x}\transpose
+  \left(
+  \mat{A}\transpose\mat{P}
+  +
+  \mat{P}\mat{A}
+  \right)
+  \vect{x}.
+  \label{eq:quadratic-lyapunov-derivative}
+\end{align}
+因此，如果能找到 \(\mat{P}=\mat{P}\transpose>0\)，使得
+\begin{equation}
+  \mat{A}\transpose\mat{P}+\mat{P}\mat{A}<0,
+\end{equation}
+那么 \(\dot V(\vect{x})<0\) 对所有 \(\vect{x}\ne\vect{0}\) 成立，原点渐近稳定。
+
+\begin{examplebox}
+考虑系统
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    -1 & 0\\
+    0 & -2
+  \end{bmatrix}
+  \vect{x}.
+\end{equation}
+取 \(\mat{P}=\mat{I}\)，则
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\vect{x}=x_1^2+x_2^2.
+\end{equation}
+由式 \eqref{eq:quadratic-lyapunov-derivative}，
+\begin{align}
+  \dot V(\vect{x})
+  &=
+  \vect{x}\transpose(\mat{A}\transpose+\mat{A})\vect{x} \notag\\
+  &=
+  \vect{x}\transpose
+  \begin{bmatrix}
+    -2 & 0\\
+    0 & -4
+  \end{bmatrix}
+  \vect{x} \notag\\
+  &=
+  -2x_1^2-4x_2^2.
+\end{align}
+所以 \(\dot V\) 负定，原点渐近稳定。
+\end{examplebox}
+
+二次型 Lyapunov 函数的意义在于：它把稳定性判断转化为矩阵不等式。对线性系统来说，这不是一种随便的猜法，而是一种非常自然、非常系统的工具。Lyapunov 方程进一步说明了如何系统地构造这样的 \(\mat{P}\)。
+
+\section{Lyapunov 方程}
+
+如果希望式 \eqref{eq:quadratic-lyapunov-derivative} 中的 \(\dot V\) 明确成为负定函数，一个常见做法是指定一个对称正定矩阵 \(\mat{Q}\)，并要求
+\begin{equation}
+  \mat{A}\transpose\mat{P}+\mat{P}\mat{A}=-\mat{Q}.
+  \label{eq:continuous-lyapunov-equation}
+\end{equation}
+这个方程称为连续时间 Lyapunov 方程（continuous-time Lyapunov equation）。如果 \(\mat{Q}>0\)，并且能解出 \(\mat{P}>0\)，那么由式 \eqref{eq:quadratic-lyapunov-derivative} 可得
+\begin{equation}
+  \dot V(\vect{x})
+  =
+  -\vect{x}\transpose\mat{Q}\vect{x}<0,
+  \qquad \vect{x}\ne\vect{0}.
+\end{equation}
+于是原点渐近稳定。
+
+更重要的是，Lyapunov 方程给出了 Hurwitz 矩阵和二次型 Lyapunov 函数之间的桥梁。对连续时间线性系统，有如下等价结论：
+\begin{equation}
+  \mat{A}\text{ 是 Hurwitz}
+  \quad\Longleftrightarrow\quad
+  \text{对任意 }\mat{Q}=\mat{Q}\transpose>0,
+  \text{ 存在唯一 }\mat{P}=\mat{P}\transpose>0
+  \text{ 满足式 \eqref{eq:continuous-lyapunov-equation}}.
+  \label{eq:hurwitz-lyapunov-equivalence}
+\end{equation}
+这句话非常有用。它说，只要 \(\mat{A}\) 是 Hurwitz，我们就一定能构造出一个二次型 Lyapunov 函数；反过来，如果能找到这样的 \(\mat{P}\)，也说明 \(\mat{A}\) 的确是稳定矩阵。
+
+\begin{proofbox}
+这里证明一个方向：如果 \(\mat{A}\) 是 Hurwitz，那么对任意 \(\mat{Q}>0\)，可以构造
+\begin{equation}
+  \mat{P}
+  =
+  \int_0^\infty
+  e^{\mat{A}\transpose t}
+  \mat{Q}
+  e^{\mat{A}t}
+  \,\dd t.
+  \label{eq:lyapunov-p-integral}
+\end{equation}
+因为 \(\mat{A}\) 是 Hurwitz，\(e^{\mat{A}t}\) 会随 \(t\to\infty\) 衰减，所以这个积分是有限的。由 \(\mat{Q}\) 对称可知，\(\mat{P}\) 也是对称的。并且对任意 \(\vect{x}\ne\vect{0}\)，
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{x}
+  =
+  \int_0^\infty
+  (e^{\mat{A}t}\vect{x})\transpose
+  \mat{Q}
+  (e^{\mat{A}t}\vect{x})
+  \,\dd t
+  >0,
+\end{equation}
+所以 \(\mat{P}>0\)。
+
+下面验证它满足 Lyapunov 方程。注意
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left(
+  e^{\mat{A}\transpose t}\mat{Q}e^{\mat{A}t}
+  \right)
+  &=
+  \mat{A}\transpose e^{\mat{A}\transpose t}\mat{Q}e^{\mat{A}t}
+  +
+  e^{\mat{A}\transpose t}\mat{Q}e^{\mat{A}t}\mat{A}.
+\end{align}
+对上式从 \(0\) 到 \(\infty\) 积分，并利用 \(e^{\mat{A}t}\to 0\)，得到
+\begin{equation}
+  \mat{A}\transpose\mat{P}+\mat{P}\mat{A}
+  =
+  \left[
+  e^{\mat{A}\transpose t}\mat{Q}e^{\mat{A}t}
+  \right]_{0}^{\infty}
+  =
+  -\mat{Q}.
+\end{equation}
+因此 \(\mat{P}\) 满足式 \eqref{eq:continuous-lyapunov-equation}。
+\end{proofbox}
+
+这个证明很有启发性。式 \eqref{eq:lyapunov-p-integral} 可以理解为：\(\mat{P}\) 把未来所有时刻的状态能量都累计起来。如果系统本身是稳定的，未来能量总和有限，所以 \(\mat{P}\) 存在；如果系统有发散方向，未来能量可能无限大，就无法得到这样的正定 \(\mat{P}\)。图 \ref{fig:lyapunov-equation-future-energy} 画出了这个“未来能量面积”的直观含义。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.25cm,y=0.9cm,>=Stealth]
+    \fill[cyan!10, domain=0:4.1, samples=100, variable=\t]
+      (0,0) -- plot ({\t},{2.4*exp(-0.75*\t)}) -- (4.1,0) -- cycle;
+    \draw[->, thick] (0,0) -- (4.45,0) node[right] {$t$};
+    \draw[->, thick] (0,0) -- (0,2.75) node[above] {未来能量};
+    \draw[thick, cyan!60!blue, domain=0:4.1, samples=100, variable=\t]
+      plot ({\t},{2.4*exp(-0.75*\t)});
+    \draw[dashed, gray!70] (0,2.4) -- (4.1,0.11);
+    \node[cyan!60!blue] at (2.6,1.1) {\(\int_0^\infty e^{\mat{A}\transpose t}\mat{Q}e^{\mat{A}t}\,\dd t\)};
+    \node[align=center] at (2.2,-0.65)
+      {若 \(\mat{A}\) 是 Hurwitz，未来能量面积有限，所以 \(\mat{P}\) 可以被定义出来};
+  \end{tikzpicture}
+  \caption{Lyapunov 方程中 \(\mat{P}\) 的未来能量累计直观。}
+  \label{fig:lyapunov-equation-future-energy}
+\end{figure}
+
+\begin{examplebox}
+考虑一维系统
+\begin{equation}
+  \dot{x}=a x,
+  \qquad a<0.
+\end{equation}
+Lyapunov 方程退化为
+\begin{equation}
+  aP+Pa=-Q,
+\end{equation}
+也就是
+\begin{equation}
+  2aP=-Q.
+\end{equation}
+因此
+\begin{equation}
+  P=-\frac{Q}{2a}.
+\end{equation}
+因为 \(a<0\)、\(Q>0\)，所以 \(P>0\)。这和我们对一维系统的直觉完全一致：只要 \(a<0\)，就可以找到正定的二次型 Lyapunov 函数。
+\end{examplebox}
+
+Lyapunov 方程把本章的几条线索连接在一起：矩阵指数说明线性系统怎样随时间演化；特征值说明哪些方向衰减、增长或振荡；Hurwitz 条件给出稳定矩阵的代数刻画；二次型 Lyapunov 函数则把稳定性变成一个矩阵方程问题。因此，本章的核心结论可以概括为一句话：对连续时间线性系统来说，稳定性既可以通过特征值判断，也可以通过 Lyapunov 方程判断。

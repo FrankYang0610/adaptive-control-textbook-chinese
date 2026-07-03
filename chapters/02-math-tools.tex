@@ -1,0 +1,925 @@
+\chapter{数学工具}
+
+学习控制和自适应控制时，很多对象都会写成向量和矩阵。向量把多个变量放在一起，矩阵描述变量之间的线性关系。这样做的目的不是增加符号难度，而是把多个方程压缩成统一、可计算的形式。
+
+本章只保留最基础的运算。记号上，向量统一用小写粗体字母表示，例如 $\vect{x}$、$\vect{e}$、$\vect{u}$；矩阵统一用大写粗体字母表示，例如 $\mat{A}$、$\mat{B}$、$\mat{P}$。向量或矩阵的元素仍然用普通斜体字母表示，例如 $x_i$ 和 $a_{ij}$。
+
+\section{向量和向量的运算}
+
+向量可以理解为一组有顺序的数。在控制理论里，状态、误差和输入经常写成向量。例如，一个包含位置和速度的状态可以写成
+\begin{equation}
+  \vect{x} = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}.
+\end{equation}
+更一般地，$n$ 维向量写作
+\begin{equation}
+  \vect{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix} \in \R^n.
+  \label{eq:general-vector}
+\end{equation}
+式 \eqref{eq:general-vector} 中，$\R^n$ 表示所有 $n$ 维实向量组成的集合。
+
+两个同维度向量可以相加或相减，规则是对应元素逐项运算：
+\begin{equation}
+  \vect{a}+\vect{b}
+  =
+  \begin{bmatrix} a_1+b_1 \\ a_2+b_2 \\ \vdots \\ a_n+b_n \end{bmatrix},
+  \qquad
+  \vect{a}-\vect{b}
+  =
+  \begin{bmatrix} a_1-b_1 \\ a_2-b_2 \\ \vdots \\ a_n-b_n \end{bmatrix}.
+\end{equation}
+例如，若 $\vect{x}$ 是真实状态，$\vect{x}_d$ 是期望状态，则误差向量常写成
+\begin{equation}
+  \vect{e}=\vect{x}-\vect{x}_d.
+\end{equation}
+这表示每个状态分量都和对应的目标分量相减。
+
+向量也可以乘以标量。若 $c\in\R$，则
+\begin{equation}
+  c\vect{x}
+  =
+  \begin{bmatrix} cx_1 \\ cx_2 \\ \vdots \\ cx_n \end{bmatrix}.
+\end{equation}
+控制中的增益可以先粗略理解为对信号的放大或缩小。
+
+两个同维度向量的内积定义为
+\begin{equation}
+  \vect{x}\transpose \vect{y}
+  = x_1y_1+x_2y_2+\cdots+x_ny_n
+  = \sum_{i=1}^{n} x_i y_i.
+  \label{eq:inner-product-definition}
+\end{equation}
+内积的结果是标量。特别地，
+\begin{equation}
+  \vect{x}\transpose\vect{x}
+  = x_1^2+x_2^2+\cdots+x_n^2 \ge 0.
+  \label{eq:self-inner-product}
+\end{equation}
+由式 \eqref{eq:self-inner-product} 可见，$\vect{x}\transpose\vect{x}$ 总是非负的。在 Lyapunov 方法中，$\vect{e}\transpose\vect{e}$ 常用来表示误差的整体大小。
+
+向量的欧几里得范数定义为
+\begin{equation}
+  \norm{\vect{x}}=\sqrt{\vect{x}\transpose\vect{x}}.
+  \label{eq:euclidean-norm-definition}
+\end{equation}
+式 \eqref{eq:euclidean-norm-definition} 在二维时就是平面中箭头的长度；高维时虽然不容易画出来，计算方式仍然相同。
+
+控制理论里默认向量是列向量。列向量的转置是行向量，例如
+\begin{equation}
+  \vect{x}\transpose = \begin{bmatrix} x_1 & x_2 & \cdots & x_n \end{bmatrix}.
+\end{equation}
+这个区别在矩阵乘法里很重要，因为尺寸必须匹配，运算才有意义。
+
+
+\section{矩阵和矩阵的运算}
+
+矩阵是按行和列排列的一组数。在控制理论里，矩阵最重要的作用不是“存一张表”，而是描述一个向量如何被变换成另一个向量。例如状态空间模型中的 $\mat{A}\vect{x}$，就是矩阵 $\mat{A}$ 对状态向量 $\vect{x}$ 的作用。
+
+\subsection{矩阵的记号和尺寸}
+
+矩阵统一用大写粗体字母表示。若矩阵 $\mat{A}$ 有 $m$ 行、$n$ 列，则称 $\mat{A}$ 是一个 $m\times n$ 矩阵，写作
+\begin{equation}
+  \mat{A}\in\R^{m\times n}.
+\end{equation}
+一般形式为
+\begin{equation}
+  \mat{A}=\begin{bmatrix}
+    a_{11} & a_{12} & \cdots & a_{1n} \\
+    a_{21} & a_{22} & \cdots & a_{2n} \\
+    \vdots & \vdots & \ddots & \vdots \\
+    a_{m1} & a_{m2} & \cdots & a_{mn}
+  \end{bmatrix}.
+\end{equation}
+元素 $a_{ij}$ 表示第 $i$ 行、第 $j$ 列的数。第一个下标是行，第二个下标是列。
+
+若 $\mat{A}\in\R^{n\times n}$，则 $\mat{A}$ 是 $n$ 阶方阵。特征值、特征向量、正定性和逆矩阵等概念，主要都针对方阵讨论。
+
+\subsection{加法、减法和数乘}
+
+只有尺寸相同的矩阵才能相加或相减。若 $\mat{A},\mat{B}\in\R^{m\times n}$，并令 $\mat{C}=\mat{A}+\mat{B}$，则
+\begin{equation}
+  c_{ij}=a_{ij}+b_{ij}.
+\end{equation}
+若 $\mat{C}=\mat{A}-\mat{B}$，则
+\begin{equation}
+  c_{ij}=a_{ij}-b_{ij}.
+\end{equation}
+标量乘矩阵也是逐元素进行。若 $c\in\R$，则
+\begin{equation}
+  (c\mat{A})_{ij}=c a_{ij}.
+\end{equation}
+这些运算和向量的加减法类似，都是按元素计算。
+
+\subsection{矩阵乘向量}
+
+矩阵乘向量是控制中最常见的运算。若
+\begin{equation}
+  \mat{A}\in\R^{m\times n},\qquad \vect{x}\in\R^n,
+\end{equation}
+则 $\mat{A}\vect{x}$ 有定义，且
+\begin{equation}
+  \mat{A}\vect{x}\in\R^m.
+\end{equation}
+若 $\vect{y}=\mat{A}\vect{x}$，则第 $i$ 个分量为
+\begin{equation}
+  y_i=a_{i1}x_1+a_{i2}x_2+\cdots+a_{in}x_n
+      =\sum_{k=1}^{n}a_{ik}x_k.
+  \label{eq:matrix-vector-component}
+\end{equation}
+式 \eqref{eq:matrix-vector-component} 表明，矩阵的每一行都和向量做一次内积，得到输出向量的一个分量。
+
+例如
+\begin{equation}
+  \mat{A}=\begin{bmatrix}1&2\\3&4\end{bmatrix},
+  \qquad
+  \vect{x}=\begin{bmatrix}5\\6\end{bmatrix},
+\end{equation}
+则
+\begin{equation}
+  \mat{A}\vect{x}
+  =\begin{bmatrix}
+    1\cdot5+2\cdot6\\
+    3\cdot5+4\cdot6
+  \end{bmatrix}
+  =\begin{bmatrix}17\\39\end{bmatrix}.
+\end{equation}
+
+从几何上看，矩阵把一个向量变成另一个向量。它可以拉伸、压缩、旋转、反射，也可以把多个方向混合在一起。控制系统中的 $\mat{A}\vect{x}$ 就是在说：当前状态 $\vect{x}$ 经过系统内部动力学 $\mat{A}$ 的作用，会产生怎样的状态变化趋势。
+
+\subsection{矩阵乘矩阵}
+
+设
+\begin{equation}
+  \mat{A}\in\R^{m\times n},\qquad \mat{B}\in\R^{n\times p}.
+\end{equation}
+因为 $\mat{A}$ 的列数等于 $\mat{B}$ 的行数，乘积 $\mat{A}\mat{B}$ 有定义。令
+\begin{equation}
+  \mat{C}=\mat{A}\mat{B},
+\end{equation}
+则
+\begin{equation}
+  \mat{C}\in\R^{m\times p}.
+\end{equation}
+矩阵乘法的定义是
+\begin{equation}
+  c_{ij}=\sum_{k=1}^{n}a_{ik}b_{kj}
+  =a_{i1}b_{1j}+a_{i2}b_{2j}+\cdots+a_{in}b_{nj}.
+  \label{eq:matrix-matrix-component}
+\end{equation}
+式 \eqref{eq:matrix-matrix-component} 说明，$\mat{A}\mat{B}$ 的第 $i$ 行第 $j$ 列元素，等于 $\mat{A}$ 的第 $i$ 行和 $\mat{B}$ 的第 $j$ 列的内积。
+
+尺寸规则可以记成
+\begin{equation}
+  (m\times n)(n\times p)\longrightarrow m\times p.
+  \label{eq:matrix-product-size-rule}
+\end{equation}
+在式 \eqref{eq:matrix-product-size-rule} 中，中间两个维度必须相同；外面两个维度给出结果矩阵的尺寸。
+
+例如
+\begin{equation}
+  \mat{A}=\begin{bmatrix}1&2\\3&4\end{bmatrix},
+  \qquad
+  \mat{B}=\begin{bmatrix}5&6\\7&8\end{bmatrix}.
+\end{equation}
+则
+\begin{equation}
+  \mat{A}\mat{B}
+  =\begin{bmatrix}19&22\\43&50\end{bmatrix}.
+\end{equation}
+矩阵乘法不是对应元素逐个相乘，而是按“行乘列”的方式计算。
+
+矩阵乘法一般不能交换顺序：
+\begin{equation}
+  \mat{A}\mat{B}\ne\mat{B}\mat{A}.
+\end{equation}
+直观地说，矩阵相乘表示连续做两个线性变换。$\mat{A}\mat{B}\vect{x}$ 表示先做 $\mat{B}$，再做 $\mat{A}$。操作顺序不同，结果通常也不同。
+
+\subsection{转置和常用转置规则}
+
+矩阵转置就是把行和列互换。若 $\mat{A}\in\R^{m\times n}$，则 $\mat{A}\transpose\in\R^{n\times m}$。例如
+\begin{equation}
+  \mat{A}=\begin{bmatrix}a_{11}&a_{12}\\a_{21}&a_{22}\end{bmatrix},
+  \qquad
+  \mat{A}\transpose=\begin{bmatrix}a_{11}&a_{21}\\a_{12}&a_{22}\end{bmatrix}.
+\end{equation}
+如果 $\mat{A}\transpose=\mat{A}$，则称 $\mat{A}$ 为对称矩阵。对称矩阵在 Lyapunov 分析和最优控制中非常常见。
+
+转置有几条非常常用的运算规则。只要尺寸匹配，就有
+\begin{equation}
+\begin{aligned}
+  (\mat{A}\transpose)\transpose &= \mat{A}, \\
+  (\mat{A}+\mat{B})\transpose &= \mat{A}\transpose+\mat{B}\transpose, \\
+  (c\mat{A})\transpose &= c\mat{A}\transpose, \\
+  (\mat{A}\mat{B})\transpose &= \mat{B}\transpose\mat{A}\transpose.
+\end{aligned}
+  \label{eq:transpose-rules}
+\end{equation}
+式 \eqref{eq:transpose-rules} 的前三条都比较直观：转置两次回到原矩阵，转置可以分配到加法和数乘上。第四条最重要：乘积转置会把乘法顺序反过来。
+
+\begin{proofbox}
+证明乘积转置公式。设 $\mat{A}\in\R^{m\times n}$，$\mat{B}\in\R^{n\times p}$。令 $\mat{C}=\mat{A}\mat{B}$，则
+\begin{equation}
+  c_{ij}=\sum_{k=1}^{n}a_{ik}b_{kj}.
+\end{equation}
+现在看 $(\mat{A}\mat{B})\transpose$ 的第 $i$ 行第 $j$ 列元素：
+\begin{equation}
+\begin{aligned}
+  \bigl((\mat{A}\mat{B})\transpose\bigr)_{ij}
+  &=(\mat{A}\mat{B})_{ji} \\
+  &=\sum_{k=1}^{n}a_{jk}b_{ki}.
+\end{aligned}
+\end{equation}
+另一方面，$\mat{B}\transpose\mat{A}\transpose$ 的第 $i$ 行第 $j$ 列元素是
+\begin{equation}
+  \sum_{k=1}^{n}(\mat{B}\transpose)_{ik}(\mat{A}\transpose)_{kj}
+  =\sum_{k=1}^{n}b_{ki}a_{jk}.
+\end{equation}
+这与上式相同，因此
+\begin{equation}
+  (\mat{A}\mat{B})\transpose=\mat{B}\transpose\mat{A}\transpose.
+  \label{eq:product-transpose-rule}
+\end{equation}
+注意右边的顺序是先 $\mat{B}\transpose$，再 $\mat{A}\transpose$。
+\end{proofbox}
+
+对于多个矩阵的乘积，转置时也要整体反序：
+\begin{equation}
+  (\mat{A}_1\mat{A}_2\cdots\mat{A}_r)\transpose
+  =\mat{A}_r\transpose\cdots\mat{A}_2\transpose\mat{A}_1\transpose.
+  \label{eq:multi-product-transpose-rule}
+\end{equation}
+式 \eqref{eq:multi-product-transpose-rule} 在控制推导中很常见。例如
+\begin{equation}
+  (\vect{x}\transpose\mat{P}\vect{y})\transpose
+  =\vect{y}\transpose\mat{P}\transpose\vect{x}.
+\end{equation}
+因为 $\vect{x}\transpose\mat{P}\vect{y}$ 是标量，而标量等于自己的转置，所以
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{y}
+  =\vect{y}\transpose\mat{P}\transpose\vect{x}.
+\end{equation}
+如果 $\mat{P}=\mat{P}\transpose$，进一步有
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{y}
+  =\vect{y}\transpose\mat{P}\vect{x}.
+\end{equation}
+这类等式在 Lyapunov 函数求导时非常有用。
+
+转置还和逆矩阵有一个常用关系。若 $\mat{A}$ 可逆，则
+\begin{equation}
+  (\mat{A}^{-1})\transpose=(\mat{A}\transpose)^{-1}.
+\end{equation}
+通常也写作 $\mat{A}^{-\transpose}$。它的原因是
+\begin{equation}
+  \mat{A}^{-1}\mat{A}=\mat{I}
+  \quad\Longrightarrow\quad
+  (\mat{A}^{-1}\mat{A})\transpose=\mat{I}\transpose,
+\end{equation}
+于是
+\begin{equation}
+  \mat{A}\transpose(\mat{A}^{-1})\transpose=\mat{I}.
+\end{equation}
+这说明 $(\mat{A}^{-1})\transpose$ 正是 $\mat{A}\transpose$ 的逆矩阵。
+
+还有两种矩阵结构也经常出现。对任意方阵 $\mat{A}$，矩阵
+\begin{equation}
+  \mat{A}+\mat{A}\transpose
+\end{equation}
+是对称矩阵，而
+\begin{equation}
+  \mat{A}-\mat{A}\transpose
+\end{equation}
+是反对称矩阵。后面讲对称化技巧时，会反复使用这个观察。
+
+\subsection{单位矩阵、零矩阵和逆矩阵}
+
+单位矩阵写作 $\mat{I}$，作用类似普通数字里的 $1$：
+\begin{equation}
+  \mat{I}\vect{x}=\vect{x},\qquad
+  \mat{I}\mat{A}=\mat{A},\qquad
+  \mat{A}\mat{I}=\mat{A}.
+\end{equation}
+零矩阵写作 $\mat{0}$，作用类似普通数字里的 $0$，例如
+\begin{equation}
+  \mat{A}+\mat{0}=\mat{A}.
+\end{equation}
+若方阵 $\mat{A}$ 存在逆矩阵 $\mat{A}^{-1}$，则
+\begin{equation}
+  \mat{A}^{-1}\mat{A}=\mat{I},\qquad
+  \mat{A}\mat{A}^{-1}=\mat{I}.
+\end{equation}
+逆矩阵可以理解为撤销 $\mat{A}$ 所代表的线性变换。并不是所有矩阵都有逆矩阵。
+
+\subsection{特征值和特征向量的定义}
+
+有些向量经过矩阵作用后，方向不变，只是长度被放大、缩小，或者方向反过来。这类向量就是特征向量。形式化地说，若存在非零向量 $\vect{v}\ne\vect{0}$ 和标量 $\lambda$，使得
+\begin{equation}
+  \mat{A}\vect{v}=\lambda\vect{v},
+  \label{eq:eigenvalue-definition}
+\end{equation}
+则称 $\lambda$ 是矩阵 $\mat{A}$ 的特征值，$\vect{v}$ 是对应的特征向量。
+
+式 \eqref{eq:eigenvalue-definition} 非常重要。左边 $\mat{A}\vect{v}$ 表示矩阵对向量的作用；右边 $\lambda\vect{v}$ 表示向量 $\vect{v}$ 只被一个标量缩放。因此，特征向量是矩阵作用下方向保持不变的特殊方向，特征值则描述沿这个方向被放大或缩小的比例。
+
+例如
+\begin{equation}
+  \mat{A}=\begin{bmatrix}2&0\\0&3\end{bmatrix}.
+\end{equation}
+对向量
+\begin{equation}
+  \vect{v}_1=\begin{bmatrix}1\\0\end{bmatrix},
+  \qquad
+  \vect{v}_2=\begin{bmatrix}0\\1\end{bmatrix},
+\end{equation}
+有
+\begin{equation}
+  \mat{A}\vect{v}_1=2\vect{v}_1,
+  \qquad
+  \mat{A}\vect{v}_2=3\vect{v}_2.
+\end{equation}
+所以 $2$ 和 $3$ 是特征值，$\vect{v}_1$ 和 $\vect{v}_2$ 是对应的特征向量。几何上，$x_1$ 方向被放大 $2$ 倍，$x_2$ 方向被放大 $3$ 倍。
+
+特征值通常由特征方程求得：
+\begin{equation}
+  \det(\lambda\mat{I}-\mat{A})=0.
+\end{equation}
+这里 $\det$ 表示行列式。本书暂时不展开行列式的计算细节，只需要知道：这个方程给出矩阵的特征值。
+
+\subsection{特征值和特征向量的意义}
+
+特征值和特征向量的核心意义是：它们揭示矩阵最自然的作用方向。一般向量经过矩阵作用后，方向和长度都会变化；但特征向量的方向不会变，只会按照特征值缩放。因此，特征值可以看作矩阵在某个特殊方向上的“增益”。
+
+在物理系统中，这些特殊方向常常对应系统的自然运动模式。比如一个机械系统可能有不同的振动模式；一个电路系统可能有不同的衰减模式；一个控制系统可能有快慢不同的动态分量。特征向量描述“模式的形状”，特征值描述“模式随时间如何变化”。
+
+对连续时间线性系统
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x},
+  \label{eq:math-tools-linear-system}
+\end{equation}
+特征值直接影响系统响应。如果某个特征值的实部小于零，对应模式会衰减；如果实部大于零，对应模式会增长；如果特征值含有虚部，系统响应中往往会出现振荡。因此，控制理论里经常用 $\mat{A}$ 的特征值判断系统是否稳定。
+
+更具体地说，若 $\mat{A}$ 的所有特征值都满足
+\begin{equation}
+  \operatorname{Re}(\lambda_i)<0,
+  \label{eq:continuous-time-eigenvalue-stability}
+\end{equation}
+则式 \eqref{eq:math-tools-linear-system} 所示线性系统是渐近稳定的。这里 $\operatorname{Re}(\lambda_i)$ 表示特征值的实部。这个结论在第六章会系统展开。
+
+对离散时间系统
+\begin{equation}
+  \vect{x}_{k+1}=\mat{A}\vect{x}_k,
+\end{equation}
+判断方式稍有不同：如果所有特征值的模都小于 $1$，也就是
+\begin{equation}
+  \abs{\lambda_i}<1,
+\end{equation}
+则系统状态会逐步衰减。连续时间看实部，离散时间看模，这是一个很常见的区别。
+
+特征值还帮助我们理解正定矩阵。若对称矩阵 $\mat{P}$ 的所有特征值都大于零，则 $\mat{P}\succ0$。这也是为什么下一节会写
+\begin{equation}
+  \lambda_{\min}(\mat{P})\norm{\vect{x}}^2
+  \le
+  \vect{x}\transpose\mat{P}\vect{x}
+  \le
+  \lambda_{\max}(\mat{P})\norm{\vect{x}}^2.
+  \label{eq:quadratic-eigenvalue-bounds-preview}
+\end{equation}
+式 \eqref{eq:quadratic-eigenvalue-bounds-preview} 的意思是：二次型 $\vect{x}\transpose\mat{P}\vect{x}$ 至少像 $\lambda_{\min}(\mat{P})\norm{\vect{x}}^2$ 那样大，至多像 $\lambda_{\max}(\mat{P})\norm{\vect{x}}^2$ 那样大。最小和最大特征值给出了这个“能量度量”的上下界。
+
+\subsection{矩阵语言在控制中的意义}
+
+状态空间模型常写成
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}+\mat{B}\vect{u}.
+\end{equation}
+其中 $\vect{x}$ 是状态向量，$\vect{u}$ 是输入向量。$\mat{A}\vect{x}$ 表示系统自身状态对状态变化的影响，$\mat{B}\vect{u}$ 表示控制输入对状态变化的影响。
+
+这一行公式通常代表一组微分方程。向量负责组织变量，矩阵负责描述变量之间的影响，矩阵乘法负责把这种影响计算出来；而特征值进一步告诉我们，系统内部有哪些自然模式，以及这些模式是衰减、增长还是振荡。理解这些概念，后面读稳定性分析和自适应控制推导会轻松很多。
+
+\section{微分、积分和向量矩阵求导}
+
+控制理论研究的是系统如何随时间变化。因此，除了向量和矩阵，还需要熟悉微分、导数、积分，以及一些简单的向量矩阵求导。本节只介绍后面 Lyapunov 分析和自适应控制推导中马上会用到的内容。
+
+\subsection{微分、导数和积分}
+
+先从一个标量函数开始。设 $y=f(x)$。如果 $x$ 发生一个很小的变化，记作 $\dd x$，那么 $y$ 也会发生相应的小变化，记作 $\dd y$。在一阶近似下，二者之间的关系写成
+\begin{equation}
+  \dd y=f'(x)\dd x.
+  \label{eq:scalar-differential}
+\end{equation}
+式 \eqref{eq:scalar-differential} 中，$\dd x$ 和 $\dd y$ 称为微分，$f'(x)$ 称为导数。微分强调的是“小变化本身”，导数强调的是“小变化之间的比例”。
+
+如果变量随时间变化，例如 $x=x(t)$，那么 $x$ 对时间的导数写作
+\begin{equation}
+  \dot{x}(t)=\frac{\dd x(t)}{\dd t}.
+\end{equation}
+点号记法 $\dot{x}$ 在控制理论中非常常见，表示对时间求导。例如，若 $x(t)$ 表示位置，则 $\dot{x}(t)$ 表示速度，$\ddot{x}(t)$ 表示加速度。
+
+导数的直观意义是局部变化率。若 $\dot{x}(t)>0$，则 $x(t)$ 在该时刻附近增加；若 $\dot{x}(t)<0$，则 $x(t)$ 在该时刻附近减少；若 $\dot{x}(t)=0$，则瞬时变化率为零。
+
+几个基本规则后面会反复用到。若 $a$ 是常数，则
+\begin{equation}
+  \frac{\dd}{\dd t}(a x)=a\dot{x}.
+\end{equation}
+若 $x(t)$ 和 $y(t)$ 都随时间变化，则
+\begin{equation}
+  \frac{\dd}{\dd t}(x+y)=\dot{x}+\dot{y}.
+\end{equation}
+乘积求导规则为
+\begin{equation}
+  \frac{\dd}{\dd t}(xy)=\dot{x}y+x\dot{y}.
+\end{equation}
+链式法则也很重要。若 $V$ 是 $x$ 的函数，而 $x$ 又是时间的函数，则
+\begin{equation}
+  \dot V=\frac{\dd V}{\dd t}=\frac{\dd V}{\dd x}\dot{x}.
+  \label{eq:scalar-chain-rule}
+\end{equation}
+式 \eqref{eq:scalar-chain-rule} 是标量形式的链式法则。Lyapunov 分析本质上就是反复使用链式法则：先构造一个函数 $V(x)$，再沿系统轨迹计算它的时间导数 $\dot V$。
+
+积分可以理解为累积。若
+\begin{equation}
+  \dot{x}(t)=u(t),
+\end{equation}
+则从 $0$ 到 $T$ 积分可得
+\begin{equation}
+  x(T)-x(0)=\int_{0}^{T}u(t)\,\dd t.
+\end{equation}
+这说明，状态的变化等于变化率在时间上的累积。
+
+控制里经常会看到积分型性能指标，例如
+\begin{equation}
+  J=\int_{0}^{T}\left(\vect{x}\transpose\mat{Q}\vect{x}+\vect{u}\transpose\mat{R}\vect{u}\right)\dd t.
+\end{equation}
+它表示在整个时间区间内累计状态偏差和控制输入的代价。
+
+\subsection{向量和矩阵的时间导数}
+
+如果向量的每个分量都随时间变化，那么向量本身也是时间的函数。设
+\begin{equation}
+  \vect{x}(t)=\begin{bmatrix}x_1(t)\\x_2(t)\\\vdots\\x_n(t)\end{bmatrix},
+\end{equation}
+则它的时间导数定义为逐分量求导：
+\begin{equation}
+  \dot{\vect{x}}(t)=\frac{\dd \vect{x}(t)}{\dd t}
+  =\begin{bmatrix}\dot{x}_1(t)\\\dot{x}_2(t)\\\vdots\\\dot{x}_n(t)\end{bmatrix}.
+  \label{eq:vector-time-derivative}
+\end{equation}
+因此，状态方程
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}+\mat{B}\vect{u}
+  \label{eq:math-tools-state-equation}
+\end{equation}
+结合式 \eqref{eq:vector-time-derivative} 可知，式 \eqref{eq:math-tools-state-equation} 实际表示 $n$ 个一阶微分方程。
+
+矩阵也可以随时间变化。若
+\begin{equation}
+  \mat{A}(t)=\begin{bmatrix}
+    a_{11}(t)&a_{12}(t)\\
+    a_{21}(t)&a_{22}(t)
+  \end{bmatrix},
+\end{equation}
+则
+\begin{equation}
+  \dot{\mat{A}}(t)=\begin{bmatrix}
+    \dot{a}_{11}(t)&\dot{a}_{12}(t)\\
+    \dot{a}_{21}(t)&\dot{a}_{22}(t)
+  \end{bmatrix}.
+\end{equation}
+也就是说，矩阵求时间导数同样是逐元素求导。
+
+乘积求导可以推广到向量和矩阵。若 $\mat{A}$ 是常矩阵，则
+\begin{equation}
+  \frac{\dd}{\dd t}(\mat{A}\vect{x})=\mat{A}\dot{\vect{x}}.
+\end{equation}
+若 $\mat{A}(t)$ 也随时间变化，则
+\begin{equation}
+  \frac{\dd}{\dd t}(\mat{A}\vect{x})=\dot{\mat{A}}\vect{x}+\mat{A}\dot{\vect{x}}.
+\end{equation}
+这个公式和标量乘积求导规则对应，但矩阵乘法的顺序不能随便交换。
+
+\subsection{梯度和微分}
+
+Lyapunov 函数通常是一个标量函数，但它的输入是向量。设
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1&x_2&\cdots&x_n\end{bmatrix}\transpose,
+\end{equation}
+并令 $V=V(\vect{x})$。如果 $\vect{x}$ 发生一个很小的变化
+\begin{equation}
+  \dd\vect{x}=\begin{bmatrix}\dd x_1&\dd x_2&\cdots&\dd x_n\end{bmatrix}\transpose,
+\end{equation}
+那么 $V$ 的一阶微分为
+\begin{equation}
+  \dd V
+  =\frac{\partial V}{\partial x_1}\dd x_1
+  +\frac{\partial V}{\partial x_2}\dd x_2
+  +\cdots
+  +\frac{\partial V}{\partial x_n}\dd x_n.
+  \label{eq:scalar-function-differential}
+\end{equation}
+把这些偏导数组成一个向量，称为 $V$ 对 $\vect{x}$ 的梯度：
+\begin{equation}
+  \nabla V(\vect{x})
+  =\begin{bmatrix}
+    \frac{\partial V}{\partial x_1}\\
+    \frac{\partial V}{\partial x_2}\\
+    \vdots\\
+    \frac{\partial V}{\partial x_n}
+  \end{bmatrix}.
+  \label{eq:gradient-definition}
+\end{equation}
+于是微分可以写成紧凑的向量形式：
+\begin{equation}
+  \dd V=(\nabla V(\vect{x}))\transpose\dd\vect{x}.
+  \label{eq:gradient-differential-relation}
+\end{equation}
+式 \eqref{eq:gradient-differential-relation} 是后面推导梯度公式时使用的基本定义。直观地说，梯度给出了标量函数对各个方向的小变化有多敏感。
+
+\subsection{常见二次型的梯度}
+
+首先考虑最简单的二次型
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\vect{x}.
+  \label{eq:simple-quadratic-function}
+\end{equation}
+它的梯度为
+\begin{equation}
+  \nabla V(\vect{x})=2\vect{x}.
+  \label{eq:simple-quadratic-gradient}
+\end{equation}
+
+\begin{proofbox}
+按分量展开：
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\vect{x}
+  =x_1^2+x_2^2+\cdots+x_n^2.
+\end{equation}
+因此
+\begin{equation}
+  \frac{\partial V}{\partial x_i}=2x_i,\qquad i=1,2,\ldots,n.
+\end{equation}
+由式 \eqref{eq:gradient-definition} 中的梯度定义，
+\begin{equation}
+  \nabla V(\vect{x})
+  =\begin{bmatrix}2x_1&2x_2&\cdots&2x_n\end{bmatrix}\transpose
+  =2\vect{x}.
+\end{equation}
+\end{proofbox}
+
+更一般地，若
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\mat{P}\vect{x},\qquad \mat{P}=\mat{P}\transpose,
+  \label{eq:symmetric-quadratic-function}
+\end{equation}
+则
+\begin{equation}
+  \nabla V(\vect{x})=2\mat{P}\vect{x}.
+  \label{eq:symmetric-quadratic-gradient}
+\end{equation}
+
+\begin{proofbox}
+令 $\vect{x}$ 产生微小变化 $\dd\vect{x}$。由乘积微分规则，
+\begin{equation}
+\begin{aligned}
+  \dd V
+  &=\dd(\vect{x}\transpose\mat{P}\vect{x}) \\
+  &=(\dd\vect{x})\transpose\mat{P}\vect{x}
+    +\vect{x}\transpose\mat{P}\dd\vect{x}.
+\end{aligned}
+\end{equation}
+第一项是标量，因此它等于自己的转置：
+\begin{equation}
+  (\dd\vect{x})\transpose\mat{P}\vect{x}
+  =\left((\dd\vect{x})\transpose\mat{P}\vect{x}\right)\transpose
+  =\vect{x}\transpose\mat{P}\transpose\dd\vect{x}.
+\end{equation}
+所以
+\begin{equation}
+\begin{aligned}
+  \dd V
+  &=\vect{x}\transpose(\mat{P}\transpose+\mat{P})\dd\vect{x} \\
+  &=\left((\mat{P}+\mat{P}\transpose)\vect{x}\right)\transpose\dd\vect{x}.
+\end{aligned}
+\end{equation}
+由式 \eqref{eq:gradient-differential-relation} 建立的梯度--微分关系
+\begin{equation}
+  \dd V=(\nabla V(\vect{x}))\transpose\dd\vect{x},
+\end{equation}
+可知一般情况下
+\begin{equation}
+  \nabla V(\vect{x})=(\mat{P}+\mat{P}\transpose)\vect{x}.
+\end{equation}
+当 $\mat{P}=\mat{P}\transpose$ 时，得到式 \eqref{eq:symmetric-quadratic-gradient}：
+\begin{equation}
+  \nabla V(\vect{x})=2\mat{P}\vect{x}.
+\end{equation}
+\end{proofbox}
+
+这个结果在 Lyapunov 方法里非常常见。沿系统轨迹求 $V$ 的时间导数时，可以使用向量形式的链式法则：
+\begin{equation}
+  \dot V=\nabla V(\vect{x})\transpose\dot{\vect{x}}.
+  \label{eq:vector-chain-rule}
+\end{equation}
+例如，如果 \(V\) 如式 \eqref{eq:symmetric-quadratic-function} 所示，那么由式 \eqref{eq:vector-chain-rule} 和式 \eqref{eq:symmetric-quadratic-gradient} 可得
+\begin{equation}
+\begin{aligned}
+  \dot V
+  &= (2\mat{P}\vect{x})\transpose\dot{\vect{x}} \\
+  &= 2\vect{x}\transpose\mat{P}\dot{\vect{x}}.
+\end{aligned}
+\end{equation}
+
+\subsection{二次型的时间导数}
+
+控制推导中还经常直接对二次型求时间导数。设
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\mat{P}\vect{x},\qquad \mat{P}=\mat{P}\transpose.
+  \label{eq:quadratic-time-derivative-function}
+\end{equation}
+若 $\mat{P}$ 是常矩阵，则
+\begin{equation}
+\begin{aligned}
+  \dot V
+  &=\dot{\vect{x}}\transpose\mat{P}\vect{x}
+    +\vect{x}\transpose\mat{P}\dot{\vect{x}} \\
+  &=\vect{x}\transpose\mat{P}\transpose\dot{\vect{x}}
+    +\vect{x}\transpose\mat{P}\dot{\vect{x}} \\
+  &=2\vect{x}\transpose\mat{P}\dot{\vect{x}}.
+\end{aligned}
+  \label{eq:quadratic-time-derivative-constant-p}
+\end{equation}
+第二行用到标量等于自己的转置。由于 $\mat{P}$ 对称，$\mat{P}\transpose=\mat{P}$，所以两个交叉项相同。
+
+若 $\mat{P}(t)$ 也随时间变化，则还要多出一项：
+\begin{equation}
+  \dot V
+  =\dot{\vect{x}}\transpose\mat{P}\vect{x}
+  +\vect{x}\transpose\dot{\mat{P}}\vect{x}
+  +\vect{x}\transpose\mat{P}\dot{\vect{x}}.
+  \label{eq:quadratic-time-derivative-time-varying-p}
+\end{equation}
+式 \eqref{eq:quadratic-time-derivative-constant-p} 是常矩阵 \(\mat{P}\) 的情形；式 \eqref{eq:quadratic-time-derivative-time-varying-p} 则是 \(\mat{P}\) 随时间变化的情形。在基础 Lyapunov 分析中，$\mat{P}$ 通常是常矩阵；在某些自适应控制或时变系统里，矩阵随时间变化的情况也会出现。
+
+理解这些求导规则之后，下一节的矩阵技巧会自然很多。比如看到 $\dot V$，就知道它是 Lyapunov 函数沿系统运动方向的变化率；看到 $\vect{x}\transpose(\mat{A}\transpose\mat{P}+\mat{P}\mat{A})\vect{x}$，也知道它来自式 \eqref{eq:quadratic-time-derivative-constant-p} 这种二次型对时间求导。
+
+\section{控制理论中常用的矩阵技巧}
+
+前面介绍的是矩阵的基本运算。真正进入控制理论以后，矩阵还会承担另一类任务：它们不只是用来计算变量之间的线性关系，还会用来表达能量、稳定性、约束和不等式。本节先介绍几个最常见的技巧。这里不追求完整证明，只强调它们为什么会在控制里反复出现。
+
+\subsection{二次型和正定矩阵}
+
+控制理论里最常见的矩阵表达之一是二次型：
+\begin{equation}
+  \vect{x}\transpose \mat{P}\vect{x}.
+  \label{eq:quadratic-form}
+\end{equation}
+式 \eqref{eq:quadratic-form} 中，$\vect{x}\in\R^n$ 是向量，$\mat{P}\in\R^{n\times n}$ 是方阵。因为 $\vect{x}\transpose\mat{P}\vect{x}$ 的结果是一个标量，所以它很适合用来描述“能量”或者“误差大小”。
+
+最简单的情况是 $\mat{P}=\mat{I}$，此时
+\begin{equation}
+  \vect{x}\transpose\mat{I}\vect{x}=\vect{x}\transpose\vect{x}=\norm{\vect{x}}^2.
+\end{equation}
+如果 $\mat{P}$ 不是单位矩阵，它就相当于给不同方向加了不同权重。某些方向上的误差更重要，$\mat{P}$ 就可以让这些方向在二次型里占更大比例。
+
+如果对任意非零向量 $\vect{x}$，都有
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{x}>0,
+  \label{eq:positive-definite-matrix-definition}
+\end{equation}
+则称 $\mat{P}$ 是正定矩阵，记作
+\begin{equation}
+  \mat{P}\succ 0.
+\end{equation}
+如果允许等号，即
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{x}\ge 0,
+\end{equation}
+则称 $\mat{P}$ 是半正定矩阵，记作
+\begin{equation}
+  \mat{P}\succeq 0.
+\end{equation}
+
+正定矩阵在 Lyapunov 方法里非常重要。一个常见的 Lyapunov 函数是
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\mat{P}\vect{x},\qquad \mat{P}\succ0.
+  \label{eq:quadratic-lyapunov-candidate}
+\end{equation}
+因为式 \eqref{eq:positive-definite-matrix-definition} 给出了 $\mat{P}\succ0$ 的含义，所以式 \eqref{eq:quadratic-lyapunov-candidate} 中只要 $\vect{x}\ne\vect{0}$，就有 $V(\vect{x})>0$；当 $\vect{x}=\vect{0}$ 时，$V(\vect{x})=0$。这正好符合“能量函数”的直觉：状态偏离原点时能量为正，回到原点时能量为零。
+
+正定矩阵还常和特征值一起使用。若 $\mat{P}$ 是对称正定矩阵，则有
+\begin{equation}
+  \lambda_{\min}(\mat{P})\norm{\vect{x}}^2
+  \le
+  \vect{x}\transpose\mat{P}\vect{x}
+  \le
+  \lambda_{\max}(\mat{P})\norm{\vect{x}}^2.
+  \label{eq:quadratic-eigenvalue-bounds}
+\end{equation}
+式 \eqref{eq:quadratic-eigenvalue-bounds} 中，$\lambda_{\min}(\mat{P})$ 和 $\lambda_{\max}(\mat{P})$ 分别表示 $\mat{P}$ 的最小和最大特征值。这个不等式的作用是把抽象的二次型和普通范数联系起来。以后证明稳定性时，经常需要用它说明 $V(\vect{x})$ 和 $\norm{\vect{x}}^2$ 是同阶的。
+
+\subsection{对称化技巧}
+
+很多矩阵本身不一定对称，但二次型只和矩阵的对称部分有关。对任意方阵 $\mat{A}$，可以把它分成对称部分和反对称部分：
+\begin{equation}
+  \mat{A}
+  =\frac{\mat{A}+\mat{A}\transpose}{2}
+  +\frac{\mat{A}-\mat{A}\transpose}{2}.
+  \label{eq:symmetric-skew-decomposition}
+\end{equation}
+其中
+\begin{equation}
+  \frac{\mat{A}+\mat{A}\transpose}{2}
+\end{equation}
+是对称矩阵，而
+\begin{equation}
+  \frac{\mat{A}-\mat{A}\transpose}{2}
+\end{equation}
+是反对称矩阵。
+
+关键事实是，对任意向量 $\vect{x}$，都有
+\begin{equation}
+  \vect{x}\transpose\mat{A}\vect{x}
+  =
+  \vect{x}\transpose\left(\frac{\mat{A}+\mat{A}\transpose}{2}\right)\vect{x}.
+  \label{eq:symmetrization-identity}
+\end{equation}
+式 \eqref{eq:symmetrization-identity} 说明，在 $\vect{x}\transpose\mat{A}\vect{x}$ 这种表达里，$\mat{A}$ 的反对称部分不会贡献任何值。
+
+\begin{proofbox}
+令
+\begin{equation}
+  \mat{S}=\frac{\mat{A}-\mat{A}\transpose}{2}.
+\end{equation}
+则 $\mat{S}$ 是反对称矩阵，因为
+\begin{equation}
+  \mat{S}\transpose
+  =\left(\frac{\mat{A}-\mat{A}\transpose}{2}\right)\transpose
+  =\frac{\mat{A}\transpose-\mat{A}}{2}
+  =-\mat{S}.
+\end{equation}
+现在考虑反对称部分对应的二次型。由于 $\vect{x}\transpose\mat{S}\vect{x}$ 是一个标量，它等于自己的转置：
+\begin{equation}
+  \vect{x}\transpose\mat{S}\vect{x}
+  =\left(\vect{x}\transpose\mat{S}\vect{x}\right)\transpose
+  =\vect{x}\transpose\mat{S}\transpose\vect{x}
+  =-\vect{x}\transpose\mat{S}\vect{x}.
+\end{equation}
+因此
+\begin{equation}
+  \vect{x}\transpose\mat{S}\vect{x}=0.
+\end{equation}
+又因为式 \eqref{eq:symmetric-skew-decomposition} 给出
+\begin{equation}
+  \mat{A}
+  =\frac{\mat{A}+\mat{A}\transpose}{2}+\mat{S},
+\end{equation}
+所以
+\begin{equation}
+  \vect{x}\transpose\mat{A}\vect{x}
+  =
+  \vect{x}\transpose\left(\frac{\mat{A}+\mat{A}\transpose}{2}\right)\vect{x}
+  +\vect{x}\transpose\mat{S}\vect{x}
+  =
+  \vect{x}\transpose\left(\frac{\mat{A}+\mat{A}\transpose}{2}\right)\vect{x}.
+\end{equation}
+这就证明了式 \eqref{eq:symmetrization-identity}：二次型只看得见矩阵的对称部分，看不见反对称部分。
+\end{proofbox}
+
+这个技巧在 Lyapunov 推导中经常出现。例如线性系统
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x}
+  \label{eq:linear-system-for-symmetrization}
+\end{equation}
+取
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose\mat{P}\vect{x},\qquad \mat{P}=\mat{P}\transpose\succ0.
+  \label{eq:quadratic-v-for-symmetrization}
+\end{equation}
+则
+\begin{equation}
+\begin{aligned}
+  \dot V
+  &=\dot{\vect{x}}\transpose\mat{P}\vect{x}
+    +\vect{x}\transpose\mat{P}\dot{\vect{x}} \\
+  &=\vect{x}\transpose\mat{A}\transpose\mat{P}\vect{x}
+    +\vect{x}\transpose\mat{P}\mat{A}\vect{x} \\
+  &=\vect{x}\transpose(\mat{A}\transpose\mat{P}+\mat{P}\mat{A})\vect{x}.
+\end{aligned}
+  \label{eq:linear-system-quadratic-vdot}
+\end{equation}
+式 \eqref{eq:linear-system-quadratic-vdot} 中，$\mat{A}\transpose\mat{P}+\mat{P}\mat{A}$ 是对称矩阵。于是判断 $\dot V$ 是否小于零，就变成了判断这个对称矩阵是否负定。
+
+因此在控制里，一看到二次型，就要自然想到：真正重要的是对称部分。很多稳定性条件最后都会被整理成某个对称矩阵小于零，例如
+\begin{equation}
+  \mat{A}\transpose\mat{P}+\mat{P}\mat{A}\prec0.
+\end{equation}
+
+\subsection{矩阵不等式和范数估计}
+
+控制证明里经常需要把复杂项估计成简单项。最常见的目标是把某个交叉项控制住，例如
+\begin{equation}
+  \vect{x}\transpose\mat{B}\vect{u}.
+\end{equation}
+这个量既和状态有关，又和输入有关，直接处理不方便。一个基本估计是 Cauchy--Schwarz 不等式：
+\begin{equation}
+  \abs{\vect{x}\transpose\vect{y}}
+  \le
+  \norm{\vect{x}}\norm{\vect{y}}.
+  \label{eq:cauchy-schwarz}
+\end{equation}
+因此
+\begin{equation}
+  \abs{\vect{x}\transpose\mat{B}\vect{u}}
+  \le
+  \norm{\vect{x}}\norm{\mat{B}\vect{u}}
+  \le
+  \norm{\mat{B}}\norm{\vect{x}}\norm{\vect{u}}.
+  \label{eq:cross-term-matrix-norm-bound}
+\end{equation}
+式 \eqref{eq:cross-term-matrix-norm-bound} 是由式 \eqref{eq:cauchy-schwarz} 推出的常见估计。这里 $\norm{\mat{B}}$ 表示矩阵范数。直观地说，它衡量矩阵最多能把一个向量放大多少。
+
+另一个常用技巧是 Young 不等式。对任意 $\epsilon>0$，有
+\begin{equation}
+  2\abs{\vect{x}\transpose\vect{y}}
+  \le
+  \epsilon\norm{\vect{x}}^2+\frac{1}{\epsilon}\norm{\vect{y}}^2.
+  \label{eq:young-inequality}
+\end{equation}
+式 \eqref{eq:young-inequality} 的作用是把交叉项拆成两个平方项。控制证明中经常会出现“一个负的平方项加一个交叉项”的结构，Young 不等式可以把交叉项吸收到负项里，只要系数选择得合适。
+
+矩阵不等式通常用 $\preceq$ 和 $\succeq$ 表示。比如
+\begin{equation}
+  \mat{P}\preceq\mat{Q}
+  \label{eq:matrix-inequality-symbol}
+\end{equation}
+表示
+\begin{equation}
+  \mat{Q}-\mat{P}\succeq0.
+  \label{eq:matrix-inequality-definition}
+\end{equation}
+也就是说，对任意 $\vect{x}$，都有
+\begin{equation}
+  \vect{x}\transpose\mat{P}\vect{x}
+  \le
+  \vect{x}\transpose\mat{Q}\vect{x}.
+  \label{eq:matrix-inequality-quadratic-form}
+\end{equation}
+式 \eqref{eq:matrix-inequality-symbol}--\eqref{eq:matrix-inequality-quadratic-form} 说明，矩阵不等式本质上是在比较两个二次型的大小。这种写法非常适合稳定性分析。
+
+例如，如果能证明
+\begin{equation}
+  \dot V\le -\alpha\norm{\vect{x}}^2
+\end{equation}
+其中 $\alpha>0$，就说明 Lyapunov 函数沿系统轨迹下降。很多控制器设计的核心，其实就是不断整理这些矩阵不等式，让最后的 $\dot V$ 变成负的。
+
+\subsection{分块矩阵和 Schur 补}
+
+控制系统常常由多个部分组成：状态、输入、误差、参数、扰动。为了表达这些结构，矩阵经常写成分块形式。例如
+\begin{equation}
+  \begin{bmatrix}
+    \dot{\vect{x}} \\
+    \dot{\vect{z}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \mat{A}_{11} & \mat{A}_{12} \\
+    \mat{A}_{21} & \mat{A}_{22}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \vect{x} \\
+    \vect{z}
+  \end{bmatrix}.
+\end{equation}
+这表示系统被分成两个子状态 $\vect{x}$ 和 $\vect{z}$。其中 $\mat{A}_{12}$ 描述 $\vect{z}$ 对 $\dot{\vect{x}}$ 的影响，$\mat{A}_{21}$ 描述 $\vect{x}$ 对 $\dot{\vect{z}}$ 的影响。分块矩阵的好处是把系统结构直接显示出来。
+
+分块矩阵还常用于矩阵不等式。一个非常重要的技巧叫 Schur 补。设
+\begin{equation}
+  \mat{M}=\begin{bmatrix}
+    \mat{Q} & \mat{S} \\
+    \mat{S}\transpose & \mat{R}
+  \end{bmatrix},
+  \label{eq:schur-block-matrix}
+\end{equation}
+其中 $\mat{R}\succ0$。那么
+\begin{equation}
+  \mat{M}\succ0
+  \label{eq:schur-positive-block}
+\end{equation}
+等价于
+\begin{equation}
+  \mat{Q}-\mat{S}\mat{R}^{-1}\mat{S}\transpose\succ0.
+  \label{eq:schur-complement-condition}
+\end{equation}
+式 \eqref{eq:schur-positive-block} 与式 \eqref{eq:schur-complement-condition} 的等价关系，就是 Schur 补的一种常见形式。
+
+它为什么重要？因为控制里经常遇到带有逆矩阵或乘积项的不等式，而这些形式不一定容易处理。Schur 补可以把某些不等式改写成分块矩阵正定或负定的形式。很多线性矩阵不等式，也就是 LMI，都会使用这种转换。
+
+例如，一个包含交叉项的条件可能很难直接判断；通过 Schur 补，它可以被改写成
+\begin{equation}
+  \begin{bmatrix}
+    \mat{Q} & \mat{S} \\
+    \mat{S}\transpose & \mat{R}
+  \end{bmatrix}
+  \succ0.
+\end{equation}
+这类表达虽然看起来更大，但结构更规则，也更适合数值软件求解。
+
+对初学者来说，暂时不需要熟练使用 Schur 补。现在只要记住两点：第一，控制里的矩阵经常按物理结构或变量结构分块；第二，分块矩阵可以帮助我们把复杂不等式改写成更标准的正定或负定条件。以后遇到 LMI、Riccati 方程、鲁棒控制和自适应控制证明时，这个技巧会反复出现。

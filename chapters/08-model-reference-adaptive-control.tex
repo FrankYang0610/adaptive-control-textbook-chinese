@@ -1,0 +1,516 @@
+\chapter{模型参考自适应控制}
+
+上一章最后说到，模型参考自适应控制（model reference adaptive control, MRAC）的入口是三个问题：希望系统怎么动，真实系统和希望系统差在哪里，参数应该怎样根据这个差距更新。本章就沿着这条线往下走。
+
+MRAC 的核心想法很直观：先在纸面上规定一个理想闭环系统，让它代表“我们希望真实系统表现成什么样”；然后设计控制器和参数更新律，使真实系统尽量跟随这个理想系统。这个理想系统称为参考模型（reference model）。真实系统和参考模型之间的差，称为跟踪误差（tracking error）。自适应律的任务，就是根据这个误差调整控制器中的参数。
+
+注意，MRAC 不是简单地把参数估计准。它真正关心的是闭环行为。即使参数估计没有完全等于真实参数，只要真实系统的输出或状态能够跟上参考模型，控制目标也可以认为实现了。这一点非常重要，因为在自适应控制中，参数收敛通常比误差收敛需要更强的条件。
+
+\section{从期望闭环行为开始}
+
+在普通反馈控制里，我们常常先问：“怎样选控制器，使闭环系统稳定？”MRAC 的问法更具体一些。它先问：“我希望真实系统最后表现成什么样？”这个“希望的表现”不能只是一句口头描述，而要写成一个可以计算的动态系统。这个动态系统就是参考模型（reference model）。
+
+这里有三个量需要先分清楚。第一个量是真实系统状态，记为 \(x\)。它是真实被控对象实际走出来的轨迹。第二个量是参考输入（reference input），记为 \(r\)。字母 \(r\) 来自 reference，可以把它理解成外部给系统的命令或目标，例如“希望位置到 1 米”“希望速度保持在某个值”“希望输出跟随一条正弦信号”。第三个量是参考模型状态，记为 \(x_m\)。它不是命令本身，而是参考模型根据命令 \(r\) 生成出来的理想运动轨迹。
+
+为什么不直接让真实系统跟 \(r\)？因为 \(r\) 往往只是一个命令，它不一定包含我们希望的动态过程。比如 \(r\) 可以突然从 0 跳到 1，但真实机械系统不可能瞬间跳过去；我们真正希望的是：系统以某个合理速度、合理阻尼、不过分振荡地靠近这个命令。参考模型的作用，就是把原始命令 \(r\) 变成一条更具体的理想轨迹 \(x_m(t)\)。所以在 MRAC 里，\(r\) 回答“最终或外部希望是什么”，而 \(x_m\) 回答“希望系统按什么动态过程去实现它”。
+
+这也解释了一个非常重要的要求：参考模型本身必须是稳定的。因为 MRAC 的目标是让真实系统跟随参考模型。如果参考模型自己会发散，那么控制器越成功，真实系统就越会跟着它发散；这显然不是我们想要的控制目标。换句话说，参考模型不是随便写一个方程，而是设计者给真实系统选择的一种“理想闭环行为”。既然是理想闭环行为，它首先就应该稳定：没有持续命令时，它应该回到平衡点；有有界命令时，它应该产生有界、平滑、可跟踪的理想轨迹。
+
+\begin{examplebox}[title=真实应用例子, breakable=false]
+考虑一个机械臂关节的位置控制问题。操作者给出命令：希望关节最终转到
+\[
+  r=60^\circ .
+\]
+这个 \(r\) 只是目标角度，不是要求关节在一瞬间跳到 \(60^\circ\)。为了规定一个合理的过渡过程，可以选择稳定的一阶参考模型
+\[
+  \dot{x}_m=-2x_m+2r,
+  \qquad
+  x_m(0)=0.
+\]
+当 \(r=60^\circ\) 保持不变时，上式变成
+\[
+  \dot{x}_m=-2x_m+120.
+\]
+解这个一阶微分方程，得到
+\[
+  x_m(t)=60\left(1-e^{-2t}\right).
+\]
+于是参考模型给出的不是“立刻到 \(60^\circ\)”，而是一条逐渐靠近 \(60^\circ\) 的轨迹。例如
+\[
+  x_m(0.5)\approx 37.9^\circ,\qquad
+  x_m(1)\approx 51.9^\circ,\qquad
+  x_m(2)\approx 58.9^\circ.
+\]
+
+真实机械臂实际测到的关节角度记为 \(x(t)\)。控制器在 \(t=0.5\) 秒时不应该强迫 \(x(t)\) 已经等于 \(60^\circ\)，而是希望它接近 \(37.9^\circ\)；在 \(t=1\) 秒时希望它接近 \(51.9^\circ\)；之后再逐渐靠近 \(60^\circ\)。所以 \(r\) 是外部命令，\(x_m(t)\) 是参考模型根据命令算出来的理想轨迹，\(x(t)\) 是真实系统实际做到的轨迹。MRAC 的目标就是在负载、摩擦等参数不确定时，仍然让 \(x(t)\) 尽量贴近这条 \(x_m(t)\)。
+\end{examplebox}
+
+现在把这个想法写成一般的一阶参考模型：
+\begin{equation}
+  \dot{x}_m
+  =
+  -a_m x_m+b_m r,
+  \qquad
+  a_m>0,
+  \label{eq:first-order-reference-model}
+\end{equation}
+其中 \(a_m\) 和 \(b_m\) 是设计者选择的常数。项 \(b_m r\) 把外部命令注入参考模型，项 \(-a_m x_m\) 则决定参考模型自身怎样衰减。这里最关键的是 \(a_m>0\)。它不是一个随手写下的条件，而是在保证参考模型本身稳定。
+
+为了看清楚这一点，先把外部命令拿掉，即令 \(r=0\)。式 \eqref{eq:first-order-reference-model} 变成
+\begin{equation}
+  \dot{x}_m=-a_m x_m
+\end{equation}
+它的解是
+\[
+  x_m(t)=x_m(0)e^{-a_m t}.
+\]
+只有当 \(a_m>0\) 时，\(e^{-a_m t}\) 才会随时间衰减，参考模型才会回到零。若 \(a_m=0\)，参考模型没有回到平衡点的趋势；若 \(a_m<0\)，则 \(e^{-a_m t}\) 会增长，参考模型本身就是发散的。这样的模型不适合作为“希望真实系统模仿的对象”。
+
+因此，\(a_m\) 的大小是在选择理想闭环速度。\(a_m\) 越大，参考模型衰减越快、响应越快，真实系统要跟上它就更吃力；\(a_m\) 越小，参考模型响应更慢，控制任务更温和。这里有一个实际取舍：参考模型太慢，系统表现保守；参考模型太快，真实系统可能因为执行器限制、未建模动态或噪声而难以跟上。
+
+更一般地，参考模型可以写成状态空间形式：
+\begin{equation}
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m+\mat{B}_m\vect{r},
+  \label{eq:state-space-reference-model}
+\end{equation}
+其中 \(\vect{x}_m\) 是多维参考模型状态，\(\vect{r}\) 是参考输入。这里的记号和一维情形完全一致：真实系统状态用 \(\vect{x}\)，参考模型状态用 \(\vect{x}_m\)。在多维情形中，要求 \(a_m>0\) 对应地变成要求 \(\mat{A}_m\) 是 Hurwitz 矩阵。
+
+为什么是 Hurwitz？因为当 \(\vect{r}=\vect{0}\) 时，参考模型退化为
+\begin{equation}
+  \dot{\vect{x}}_m=\mat{A}_m\vect{x}_m.
+\end{equation}
+根据第六章的线性系统结论，只有当 \(\mat{A}_m\) 的所有特征值实部都小于零时，\(\vect{x}_m(t)\) 才会衰减到零。这样的矩阵称为 Hurwitz 矩阵。也就是说，\(\mat{A}_m\) Hurwitz 正是在说：参考模型本身稳定。如果 \(\mat{A}_m\) 不是 Hurwitz，那么参考模型可能振荡不衰减，甚至发散；让真实系统去跟踪这样的参考模型，就不是一个合理的稳定控制目标。
+
+这个条件还有一个后面会反复用到的数学原因。MRAC 的 Lyapunov 分析通常会选择一个正定矩阵 \(\mat{P}\)，使
+\[
+  \mat{A}_m\transpose\mat{P}+\mat{P}\mat{A}_m=-\mat{Q},
+  \qquad
+  \mat{Q}>0.
+\]
+根据第六章的 Lyapunov 方程结论，若 \(\mat{A}_m\) Hurwitz，就可以找到这样的 \(\mat{P}>0\)。这使我们能够把参考模型的稳定性转化成 Lyapunov 函数中的下降项。也就是说，Hurwitz 条件不仅是直觉上“参考模型要稳定”，也是后面证明跟踪误差收敛时的数学入口。
+
+到这里，MRAC 的第一层结构就清楚了。参考模型产生希望看到的轨迹，真实系统产生实际轨迹，控制器的任务就是缩小二者之间的差距。后面定义跟踪误差时，我们会直接写
+\[
+  \vect{e}=\vect{x}-\vect{x}_m,
+\]
+这正是前面区分 \(\vect{x}\) 和 \(\vect{x}_m\) 的原因。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+    \tikzset{
+      box/.style={
+        draw,
+        rounded corners=2mm,
+        minimum width=3.35cm,
+        minimum height=1.05cm,
+        align=center,
+        fill=gray!5
+      },
+      signal/.style={font=\small}
+    }
+
+    \node (r) at (-3.0,0) {\(r\)};
+    \node[box, fill=cyan!7] (model) at (0,0)
+      {参考模型\\\(\dot{\vect{x}}_m=\mat{A}_m\vect{x}_m+\mat{B}_m\vect{r}\)};
+    \node[box, fill=orange!8] (plant) at (5.4,0)
+      {真实系统\\参数未知};
+    \node[box, fill=green!8] (goal) at (2.7,-1.65)
+      {目标\\\(\vect{x}(t)\approx\vect{x}_m(t)\)};
+
+    \draw[->, thick] (r) -- node[above, signal] {参考输入} (model.west);
+    \draw[->, thick] (model.east) -- node[above, signal] {理想运动} (plant.west);
+    \draw[->, thick] (model.south) |- (goal.west);
+    \draw[->, thick] (plant.south) |- (goal.east);
+  \end{tikzpicture}
+  \caption{MRAC 先规定参考模型，再让真实系统跟随参考模型。}
+  \label{fig:mrac-reference-model-idea}
+\end{figure}
+
+图 \ref{fig:mrac-reference-model-idea} 画的是 MRAC 的第一层直觉。参考模型不是另一个真实系统，而是一把尺子。它给出期望轨迹，真实系统的运动则拿来和这把尺子比较。
+
+\section{MRAC 的基本闭环结构}
+
+有了参考模型之后，MRAC 的基本结构就很自然了。系统中同时存在两条运动轨迹：一条是参考模型产生的 \(\vect{x}_m(t)\)，另一条是真实系统产生的 \(\vect{x}(t)\)。二者之间的差定义为
+\begin{equation}
+  \vect{e}
+  =
+  \vect{x}-\vect{x}_m.
+  \label{eq:mrac-tracking-error}
+\end{equation}
+如果 \(\vect{e}(t)\to \vect{0}\)，就表示真实状态逐渐跟上参考模型。
+
+MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\theta}\)，控制器可以抽象写成
+\begin{equation}
+  u
+  =
+  \kappa(\vect{x},\vect{r},\hat{\theta}).
+  \label{eq:mrac-controller-abstract}
+\end{equation}
+这里 \(\hat{\theta}\) 不是固定常数，而是由自适应律在线更新：
+\begin{equation}
+  \dot{\hat{\theta}}
+  =
+  \Gamma \Phi(\vect{x},\vect{x}_m,\vect{r},\vect{e},\hat{\theta}).
+  \label{eq:mrac-adaptive-law-abstract}
+\end{equation}
+这和上一章的式 \eqref{eq:adaptive-law-general-form} 是同一类结构，只是现在误差信号明确来自真实系统和参考模型之间的比较。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+    \tikzset{
+      box/.style={
+        draw,
+        rounded corners=2mm,
+        minimum width=3.1cm,
+        minimum height=1.0cm,
+        align=center,
+        fill=gray!5
+      },
+      signal/.style={font=\small}
+    }
+
+    \node (r) at (-4.1,0) {\(\vect{r}\)};
+    \node[box, fill=cyan!7] (controller) at (0,0)
+      {自适应控制器\\\(u=\kappa(\vect{x},\vect{r},\hat{\theta})\)};
+    \node[box, fill=orange!8] (plant) at (5.0,0)
+      {真实系统\\\(\dot{\vect{x}}=f(\vect{x},u,\theta_\star)\)};
+    \node[box, fill=cyan!7] (model) at (0,2.35)
+      {参考模型\\\(\dot{\vect{x}}_m=\mat{A}_m\vect{x}_m+\mat{B}_m\vect{r}\)};
+    \node[box, fill=green!8] (adapt) at (0,-2.55)
+      {自适应律\\\(\dot{\hat{\theta}}=\Gamma\Phi(\cdot)\)};
+    \node[box, fill=yellow!8, minimum width=2.55cm] (error) at (7.65,1.55)
+      {误差计算\\\(\vect{e}=\vect{x}-\vect{x}_m\)};
+
+    \coordinate (rbranch) at (-3.25,0);
+    \coordinate (xout) at (7.0,0);
+    \coordinate (fbline) at (7.0,-1.35);
+    \coordinate (fbbend) at (1.05,-1.35);
+    \coordinate (fbentry) at (1.05,-0.62);
+    \coordinate (xerrin) at ($(error.south)+(0.45,0)$);
+    \coordinate (eout) at ($(error.south)+(-0.45,0)$);
+    \coordinate (errdown) at (7.2,-2.33);
+    \coordinate (rundown) at (7.0,-2.77);
+    \coordinate (adaptErr) at ($(adapt.east)+(0,0.22)$);
+    \coordinate (adaptRun) at ($(adapt.east)+(0,-0.22)$);
+
+    \draw[thick] (r) -- (rbranch);
+    \draw[->, thick] (rbranch) -- node[above, signal] {参考输入} (controller.west);
+    \draw[->, thick] (rbranch) |- node[pos=0.72, above, signal] {同一参考输入} (model.west);
+    \draw[->, thick] (controller.east) -- node[above, signal] {控制输入 \(u\)} (plant.west);
+    \draw[->, thick] (plant.east) -- (xout) node[right] {\(\vect{x}\)};
+
+    \draw[->, thick] (model.east) -| node[pos=0.25, above, signal] {参考状态 \(\vect{x}_m\)} (error.north);
+    \draw[->, thick] (xout) -| node[pos=0.72, right, signal] {真实状态} (xerrin);
+    \draw[thick] (eout) -- (errdown);
+    \draw[->, thick] (errdown) -- node[above, signal] {误差信息} (adaptErr);
+
+    \draw[thick] (xout) -- (fbline);
+    \draw[->, thick] (fbline) -- node[above, signal] {状态反馈} (fbbend) -- (fbentry);
+    \draw[thick] (fbline) -- (rundown);
+    \draw[->, thick] (rundown) -- node[below, signal] {运行信号} (adaptRun);
+    \draw[->, thick] ($(adapt.north)+(-0.75,0)$) -- node[left, signal] {参数估计} ($(controller.south)+(-0.75,0)$);
+  \end{tikzpicture}
+  \caption{MRAC 的基本闭环结构。}
+  \label{fig:mrac-basic-closed-loop}
+\end{figure}
+
+图 \ref{fig:mrac-basic-closed-loop} 比上一章的自适应控制框图多了一个参考模型。参考模型提供 \(\vect{x}_m\)，真实系统提供 \(\vect{x}\)，两者相减得到误差 \(\vect{e}\)。自适应律不是凭空调参数，而是根据这个误差和系统运行信号来调 \(\hat{\theta}\)。
+
+这就是 MRAC 这个名字的含义：它不是只让系统稳定，而是让系统参考一个指定模型来运动。稳定性仍然重要，但稳定只是底线；更进一步的目标是让误差 \(\vect{e}\) 收敛。
+
+\section{一阶 MRAC 例子}
+
+为了看清楚 MRAC 的代数结构，先考虑一个一阶真实系统：
+\begin{equation}
+  \dot{x}
+  =
+  a_\star x+b_\star u,
+  \label{eq:first-order-mrac-plant}
+\end{equation}
+其中 \(a_\star\) 和 \(b_\star\) 是未知常数，且 \(b_\star\ne 0\)。这里暂时假设 \(b_\star\) 的符号已知。这个假设在很多基本 MRAC 推导中很常见，因为输入方向如果完全不知道，控制器连“往哪边用力”都不清楚。
+
+参考模型仍然取为
+\begin{equation}
+  \dot{x}_m
+  =
+  -a_m x_m+b_m r,
+  \qquad
+  a_m>0.
+  \label{eq:first-order-mrac-reference-model}
+\end{equation}
+希望真实状态 \(x\) 跟随 \(x_m\)。定义跟踪误差
+\begin{equation}
+  e=x-x_m.
+  \label{eq:first-order-mrac-error}
+\end{equation}
+
+若 \(a_\star,b_\star\) 都已知，可以选一个理想控制律
+\begin{equation}
+  u^\star
+  =
+  k_x^\star x+k_r^\star r,
+  \label{eq:first-order-mrac-ideal-control}
+\end{equation}
+使真实闭环变成参考模型。把式 \eqref{eq:first-order-mrac-ideal-control} 代入式 \eqref{eq:first-order-mrac-plant}，得到
+\begin{equation}
+  \dot{x}
+  =
+  (a_\star+b_\star k_x^\star)x
+  +
+  b_\star k_r^\star r.
+\end{equation}
+如果希望它和式 \eqref{eq:first-order-mrac-reference-model} 一致，就需要
+\begin{equation}
+  a_\star+b_\star k_x^\star=-a_m,
+  \qquad
+  b_\star k_r^\star=b_m.
+  \label{eq:first-order-mrac-matching-condition}
+\end{equation}
+式 \eqref{eq:first-order-mrac-matching-condition} 称为匹配条件（matching condition）。它说明：只要存在合适的理想参数 \(k_x^\star,k_r^\star\)，真实系统就有可能通过反馈变成参考模型。
+
+问题是，\(a_\star,b_\star\) 未知，所以 \(k_x^\star,k_r^\star\) 也未知。MRAC 的做法是用可调参数代替它们：
+\begin{equation}
+  u
+  =
+  \hat{k}_x x+\hat{k}_r r.
+  \label{eq:first-order-mrac-adaptive-control}
+\end{equation}
+这里 \(\hat{k}_x(t)\) 和 \(\hat{k}_r(t)\) 会在线更新。定义参数误差
+\begin{equation}
+  \tilde{k}_x=\hat{k}_x-k_x^\star,
+  \qquad
+  \tilde{k}_r=\hat{k}_r-k_r^\star.
+  \label{eq:first-order-mrac-parameter-errors}
+\end{equation}
+把式 \eqref{eq:first-order-mrac-adaptive-control} 代入真实系统，并利用匹配条件 \eqref{eq:first-order-mrac-matching-condition}，可以得到误差方程：
+\begin{equation}
+  \dot{e}
+  =
+  -a_m e
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star \tilde{k}_r r.
+  \label{eq:first-order-mrac-error-dynamics}
+\end{equation}
+
+\begin{proofbox}
+由 \(e=x-x_m\) 可知
+\begin{equation}
+  \dot e=\dot x-\dot x_m.
+\end{equation}
+根据式 \eqref{eq:first-order-mrac-plant} 和式 \eqref{eq:first-order-mrac-adaptive-control}，
+\begin{align}
+  \dot x
+  &=
+  a_\star x+b_\star(\hat{k}_x x+\hat{k}_r r) \notag\\
+  &=
+  (a_\star+b_\star k_x^\star)x+b_\star k_r^\star r
+  +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r.
+\end{align}
+再由匹配条件 \eqref{eq:first-order-mrac-matching-condition} 得
+\begin{equation}
+  \dot x
+  =
+  -a_m x+b_m r
+  +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r.
+\end{equation}
+而参考模型满足
+\begin{equation}
+  \dot{x}_m=-a_m x_m+b_m r.
+\end{equation}
+两式相减，得到
+\begin{align}
+  \dot e
+  &=
+  -a_m(x-x_m)
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star \tilde{k}_r r \notag\\
+  &=
+  -a_m e
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star \tilde{k}_r r.
+\end{align}
+这就是式 \eqref{eq:first-order-mrac-error-dynamics}。
+\end{proofbox}
+
+这个误差方程非常关键。它告诉我们，误差 \(e\) 的动态由两部分组成。第一部分是 \(-a_m e\)，它来自参考模型，是稳定项。第二部分是 \(b_\star \tilde{k}_x x+b_\star \tilde{k}_r r\)，它来自参数误差。如果参数估计刚好等于理想参数，那么 \(\tilde{k}_x=\tilde{k}_r=0\)，误差系统就退化为
+\begin{equation}
+  \dot e=-a_m e,
+\end{equation}
+于是 \(e(t)\to 0\)。因此，自适应律要做的事情，就是处理这些由参数误差造成的额外项。
+
+\section{用 Lyapunov 思路选择自适应律}
+
+现在的问题变成：怎样选择 \(\dot{\hat{k}}_x\) 和 \(\dot{\hat{k}}_r\)，让误差方程 \eqref{eq:first-order-mrac-error-dynamics} 稳定下来？这正是 Lyapunov 方法发挥作用的地方。
+
+考虑 Lyapunov 函数候选
+\begin{equation}
+  V
+  =
+  \frac{1}{2}e^2
+  +
+  \frac{\abs{b_\star}}{2\gamma_x}\tilde{k}_x^2
+  +
+  \frac{\abs{b_\star}}{2\gamma_r}\tilde{k}_r^2,
+  \qquad
+  \gamma_x>0,\quad \gamma_r>0.
+  \label{eq:first-order-mrac-lyapunov-function}
+\end{equation}
+第一项是跟踪误差的能量，后两项是参数误差的能量。常数 \(\gamma_x,\gamma_r\) 是自适应增益，它们决定两个参数更新的快慢。
+
+因为理想参数 \(k_x^\star,k_r^\star\) 是常数，所以
+\begin{equation}
+  \dot{\tilde{k}}_x=\dot{\hat{k}}_x,
+  \qquad
+  \dot{\tilde{k}}_r=\dot{\hat{k}}_r.
+\end{equation}
+记
+\begin{equation}
+  \sigma_b=\mathrm{sgn}(b_\star),
+  \label{eq:input-gain-sign}
+\end{equation}
+也就是输入增益 \(b_\star\) 的符号。选择自适应律
+\begin{equation}
+  \dot{\hat{k}}_x
+  =
+  -\gamma_x\sigma_b e x,
+  \qquad
+  \dot{\hat{k}}_r
+  =
+  -\gamma_r\sigma_b e r.
+  \label{eq:first-order-mrac-adaptive-laws}
+\end{equation}
+这两个公式看起来很短，但它们不是随便猜出来的。它们的作用是让 Lyapunov 导数中的参数误差交叉项刚好抵消。
+
+\begin{proofbox}
+对式 \eqref{eq:first-order-mrac-lyapunov-function} 求导，得到
+\begin{equation}
+  \dot V
+  =
+  e\dot e
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\hat{k}}_x
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r.
+\end{equation}
+代入误差方程 \eqref{eq:first-order-mrac-error-dynamics}，有
+\begin{align}
+  \dot V
+  &=
+  e
+  \left(
+  -a_m e
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star \tilde{k}_r r
+  \right)
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\hat{k}}_x
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r \notag\\
+  &=
+  -a_m e^2
+  +
+  b_\star \tilde{k}_x e x
+  +
+  b_\star \tilde{k}_r e r
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\hat{k}}_x
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r.
+  \label{eq:first-order-mrac-vdot-before-cancel}
+\end{align}
+由于 \(b_\star=\abs{b_\star}\sigma_b\)，把自适应律 \eqref{eq:first-order-mrac-adaptive-laws} 代入式 \eqref{eq:first-order-mrac-vdot-before-cancel} 后，得到
+\begin{align}
+  \dot V
+  &=
+  -a_m e^2
+  +
+  \abs{b_\star}\sigma_b \tilde{k}_x e x
+  +
+  \abs{b_\star}\sigma_b \tilde{k}_r e r \notag\\
+  &\quad
+  -
+  \abs{b_\star}\sigma_b \tilde{k}_x e x
+  -
+  \abs{b_\star}\sigma_b \tilde{k}_r e r \notag\\
+  &=
+  -a_m e^2
+  \le 0.
+  \label{eq:first-order-mrac-vdot-final}
+\end{align}
+因此，式 \eqref{eq:first-order-mrac-adaptive-laws} 的意义就是抵消由参数误差带来的交叉项，使 Lyapunov 函数不增加。
+\end{proofbox}
+
+这个推导体现了 MRAC 的典型设计方式。我们不是先拍脑袋写一个参数更新公式，再希望它有效；而是先写出误差方程，再构造 Lyapunov 函数，然后选择更新律让 \(\dot V\) 变成可控的形式。
+
+由式 \eqref{eq:first-order-mrac-vdot-final} 可知，\(V(t)\) 不增加。因此 \(e,\tilde{k}_x,\tilde{k}_r\) 都有界。又因为
+\begin{equation}
+  \int_0^\infty e^2(t)\,\dd t
+  \le
+  \frac{V(0)}{a_m},
+  \label{eq:first-order-mrac-error-square-integrable}
+\end{equation}
+所以 \(e\) 是平方可积的。如果进一步能证明 \(\dot e\) 有界，那么根据第五章的 Barbalat 引理，可以得到
+\begin{equation}
+  \lim_{t\to\infty}e(t)=0.
+  \label{eq:first-order-mrac-error-convergence}
+\end{equation}
+
+这就是一阶 MRAC 最典型的结论：跟踪误差收敛，闭环信号有界。它已经展示了自适应控制和普通稳定性分析的差别。普通控制里，控制器参数是固定的；这里，参数在运行中变化，但 Lyapunov 函数把误差和参数误差放在一起分析，从而仍然能得到稳定性结论。
+
+\section{MRAC 能保证什么}
+
+上面的推导很漂亮，但也容易让人产生误解：既然误差收敛了，是不是参数估计也一定收敛到真实参数？答案是不一定。
+
+式 \eqref{eq:first-order-mrac-vdot-final} 只有
+\begin{equation}
+  \dot V=-a_m e^2.
+\end{equation}
+它让 \(e\) 对应的能量下降，但并没有直接给出
+\begin{equation}
+  \tilde{k}_x\to 0,
+  \qquad
+  \tilde{k}_r\to 0.
+\end{equation}
+换句话说，Lyapunov 函数中的参数误差项被限制住了，但不一定被压到零。这一点和第五章 LaSalle 原理中讨论过的现象很像：\(\dot V\le 0\) 可以保证能量不增加，但不一定让每个状态分量都收敛到零。
+
+参数是否收敛，取决于系统信号是否足够丰富。粗略地说，如果参考输入 \(r(t)\) 和状态 \(x(t)\) 在运行过程中提供了足够多的信息，自适应律才有机会分辨不同参数的影响；如果输入过于单调，系统可能只在很窄的一类运动中运行，那么多个不同参数可能产生几乎一样的误差表现，参数估计就没有理由唯一收敛到真实值。
+
+这种“信号是否足够丰富”的条件通常称为持续激励（persistent excitation）。本书后面再正式介绍它。现在只需要记住一个原则：MRAC 的基本 Lyapunov 设计首先保证的是闭环稳定性和跟踪误差收敛；参数收敛是更强的结论，需要额外条件。
+
+\begin{examplebox}
+如果参考输入 \(r(t)\) 长期等于零，系统很快接近原点，那么 \(x(t)\) 和 \(r(t)\) 都变得很小。此时误差可能已经收敛，但参数更新律 \eqref{eq:first-order-mrac-adaptive-laws} 中的 \(ex\) 和 \(er\) 也会变小，参数几乎不再被更新。于是系统可以表现得很好，但 \(\hat{k}_x,\hat{k}_r\) 未必等于理想参数。
+\end{examplebox}
+
+这并不是 MRAC 的失败，而是控制目标和辨识目标的区别。控制目标是让误差小、系统稳定；辨识目标是把参数估计准。自适应控制把两者联系起来，但二者并不完全等价。
+
+\section{本章小结}
+
+本章建立了 MRAC 的第一条主线。
+
+第一，MRAC 先选择一个稳定的参考模型，例如式 \eqref{eq:first-order-reference-model} 或式 \eqref{eq:state-space-reference-model}。参考模型代表期望闭环行为。
+
+第二，MRAC 用真实状态和参考状态的差
+\begin{equation}
+  \vect{e}=\vect{x}-\vect{x}_m
+\end{equation}
+定义跟踪误差。控制目标不只是稳定，而是让这个误差收敛。
+
+第三，在一阶例子中，匹配条件 \eqref{eq:first-order-mrac-matching-condition} 说明了理想参数应该满足什么关系。由于理想参数未知，控制器使用在线估计值 \(\hat{k}_x,\hat{k}_r\)。
+
+第四，Lyapunov 方法给出了自适应律的设计方式。通过把误差能量和参数误差能量放在同一个 \(V\) 里，并选择式 \eqref{eq:first-order-mrac-adaptive-laws}，可以得到 \(\dot V=-a_m e^2\le 0\)。
+
+第五，MRAC 基本结论通常是闭环信号有界和跟踪误差收敛。参数估计是否收敛到真实值，需要持续激励等额外条件。
+
+下一步就可以继续把这个一阶例子推广到更一般的线性系统，并讨论参考模型、匹配条件和 Lyapunov 方程怎样在矩阵形式下结合起来。

@@ -1,0 +1,110 @@
+\documentclass[UTF8,fontset=fandol,11pt,openany]{ctexbook}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{microtype}
+\setCJKmainfont{FandolFang-Regular.otf}[
+  BoldFont = FandolHei-Regular.otf,
+  ItalicFont = FandolKai-Regular.otf
+]
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{float}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\graphicspath{{figures/}}
+
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\newtheorem{proposition}{Proposition}[chapter]
+\newtheorem{assumption}{Assumption}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+\newtheorem{example}{Example}[chapter]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\bm{#1}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\transpose}{^{\mathsf{T}}}
+\newcommand{\Lie}{\mathcal{L}}
+\newcommand{\Vdot}{\dot V}
+\newcommand{\thetahat}{\hat\theta}
+\newcommand{\tiltheta}{\tilde\theta}
+
+\newtcolorbox{proofbox}[1][]{
+  enhanced,
+  breakable,
+  colback=cyan!4,
+  colframe=cyan!35!blue,
+  coltitle=white,
+  colbacktitle=cyan!45!blue,
+  title=证明,
+  fonttitle=\bfseries,
+  boxrule=0.55pt,
+  arc=2mm,
+  left=2mm,
+  right=2mm,
+  top=1.5mm,
+  bottom=1.5mm,
+  before skip=6pt,
+  after skip=6pt,
+  #1
+}
+
+\newtcolorbox{examplebox}[1][]{
+  enhanced,
+  breakable,
+  colback=green!5,
+  colframe=green!45!black,
+  coltitle=white,
+  colbacktitle=green!45!black,
+  title=例子,
+  fonttitle=\bfseries,
+  boxrule=0.55pt,
+  arc=2mm,
+  left=2mm,
+  right=2mm,
+  top=1.5mm,
+  bottom=1.5mm,
+  before skip=6pt,
+  after skip=6pt,
+  #1
+}
+
+\title{控制和自适应控制}
+\author{Frank Yang}
+\date{\today}
+
+\begin{document}
+
+\frontmatter
+\maketitle
+\tableofcontents
+
+\mainmatter
+\include{chapters/01-history}
+\include{chapters/02-math-tools}
+\include{chapters/03-physical-models}
+\include{chapters/04-state-space}
+\include{chapters/05-stability}
+\include{chapters/06-linear-stability}
+\include{chapters/07-why-adaptive-control}
+\include{chapters/08-model-reference-adaptive-control}
+
+\backmatter
+\nocite{wiener1948cybernetics,rosenblueth1943behavior,lyapunov1892general,parks1992lyapunov,kalman1960control,lasalle1961stability,annaswamy2021historical,astrom1973self,narendra1989stable,ioannou1996robust,rohrs1982robustness,ioannou1984instability}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

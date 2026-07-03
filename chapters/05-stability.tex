@@ -1,0 +1,581 @@
+
+\chapter{稳定性与 Lyapunov 稳定性}
+
+上一章最后得到一个很重要的结论：非线性系统在平衡点附近，常常可以先近似成线性系统，例如无输入情形的式 \eqref{eq:unforced-local-linearization} 和带输入情形的式 \eqref{eq:input-local-linearization}。可是得到模型只是第一步。真正要回答的问题是：系统被轻轻推开以后，会不会留在平衡点附近？会不会自己回去？还是会越跑越远？这些问题都属于稳定性（stability）问题。
+
+稳定性是控制理论里最核心的概念之一。一个控制器可以很复杂，一个模型可以很漂亮，但如果闭环系统不稳定，那么状态可能发散，执行器可能饱和，物理系统甚至可能损坏。因此，在讨论反馈控制、自适应控制和 Lyapunov 方法之前，必须先把“稳定”这件事说清楚。
+
+\section{稳定的直观含义}
+
+先从最朴素的直觉开始。假设系统有一个平衡点 $\vect{x}_e$。如果系统正好停在 $\vect{x}_e$，那么它不会动；但真实系统不可能永远精确地停在那里。测量误差、外界扰动、初始条件误差都会让状态稍微偏离平衡点。稳定性问的就是：这种小偏离会不会造成大后果？
+
+如果状态一开始只偏离平衡点一点点，并且之后始终留在平衡点附近，我们就说这个平衡点具有稳定性。这里的重点是“不跑远”。稳定并不一定要求状态最后回到平衡点，只要求它不要因为一个小扰动而离平衡点越来越远。
+
+可以把稳定想成一个小球放在碗底。碗底是平衡点，小球稍微偏离以后，会在碗底附近运动，甚至可能慢慢回到最低点。这样的平衡点是稳定的。相反，如果小球放在山顶，虽然山顶本身也是一个平衡点，但只要稍微偏一点，小球就会滚下去，离山顶越来越远。这样的平衡点是不稳定的。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95, >=Stealth]
+    \draw[thick, cyan!55!blue, domain=-2.2:2.2, samples=100]
+      plot (\x,{0.35*\x*\x});
+    \fill[cyan!55!blue] (0,0) circle (2pt);
+    \node[below] at (0,0) {稳定平衡点};
+    \draw[->, orange!85!black, thick] (-1.2,0.55) -- (-0.35,0.08);
+    \draw[->, orange!85!black, thick] (1.2,0.55) -- (0.35,0.08);
+    \node at (0,-0.85) {小扰动后仍留在附近，并可能回到平衡点};
+
+    \begin{scope}[xshift=7.2cm]
+      \draw[thick, red!70!black, domain=-2.2:2.2, samples=100]
+        plot (\x,{-0.35*\x*\x});
+      \fill[red!70!black] (0,0) circle (2pt);
+      \node[above] at (0,0) {不稳定平衡点};
+      \draw[->, orange!85!black, thick] (-0.25,-0.03) -- (-1.25,-0.55);
+      \draw[->, orange!85!black, thick] (0.25,-0.03) -- (1.25,-0.55);
+      \node at (0,-0.85) {小扰动后会离开平衡点附近};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{稳定和平衡点附近运动的直观区别。}
+  \label{fig:stable-unstable-equilibrium-intuition}
+\end{figure}
+
+图 \ref{fig:stable-unstable-equilibrium-intuition} 给出的直觉非常重要，但它还不够精确。比如“附近”到底有多近？“小扰动”到底多小？数学上不能只靠感觉，所以 Lyapunov 稳定性会用两个半径来描述这件事：一个半径规定我们希望状态不要跑出的范围，另一个半径规定初始状态必须足够靠近。
+
+\section{Lyapunov 稳定}
+
+为了写得简单，先考虑平衡点已经被移动到原点的系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}),
+\end{equation}
+并且原点是平衡点，也就是
+\begin{equation}
+  \vect{f}(\vect{0})=\vect{0}.
+\end{equation}
+如果原来的平衡点不是原点，可以像第四章那样令 $\vect{z}=\vect{x}-\vect{x}_e$，先把平衡点移动到原点。所以下面讨论原点，并不会损失一般性。
+
+Lyapunov 稳定性的定义是：对任意给定的半径 $\varepsilon>0$，都存在另一个半径 $\delta>0$，使得只要初始状态满足
+\begin{equation}
+  \norm{\vect{x}(0)}<\delta,
+  \label{eq:lyap-stable-initial}
+\end{equation}
+那么之后所有时间都满足
+\begin{equation}
+  \norm{\vect{x}(t)}<\varepsilon,\qquad t\ge 0.
+  \label{eq:lyap-stable-bound}
+\end{equation}
+这时称原点是 Lyapunov 稳定的（Lyapunov stable）。
+
+这段定义看起来有点抽象，但它的意思很朴素。$\varepsilon$ 是我们允许系统活动的安全范围，$\delta$ 是我们对初始误差的要求。Lyapunov 稳定说的是：不管你把安全范围 $\varepsilon$ 规定得多小，我总能找到一个足够小的初始范围 $\delta$。只要系统从这个更小的范围里出发，它以后就不会跑出你规定的安全范围。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.0, >=Stealth]
+    \draw[thick, cyan!55!blue] (0,0) circle (2.0cm);
+    \draw[thick, orange!85!black] (0,0) circle (0.85cm);
+    \fill (0,0) circle (1.8pt) node[below right] {原点};
+    \node[cyan!55!blue] at (1.65,1.55) {$\varepsilon$ 范围};
+    \node[orange!85!black] at (0.15,1.08) {$\delta$ 范围};
+    \draw[->, thick, gray!75] (0.55,0.25) .. controls (1.15,0.55) and (1.35,-0.15) .. (1.1,-0.65);
+    \draw[->, thick, gray!75] (1.1,-0.65) .. controls (0.7,-1.0) and (-0.2,-0.75) .. (-0.45,-0.25);
+    \node[gray!70] at (0,-2.45) {从 $\delta$ 内出发，轨迹始终留在 $\varepsilon$ 内};
+  \end{tikzpicture}
+  \caption{Lyapunov 稳定性的 $\varepsilon$-$\delta$ 图像。}
+  \label{fig:lyapunov-epsilon-delta}
+\end{figure}
+
+图 \ref{fig:lyapunov-epsilon-delta} 对应的正是式 \eqref{eq:lyap-stable-initial}--\eqref{eq:lyap-stable-bound}。注意，Lyapunov 稳定只要求“不跑出 $\varepsilon$ 范围”，并不要求状态最后回到原点。因此，稳定和“收敛到平衡点”不是同一个概念。一个系统可以稳定，但不一定收敛。
+
+\begin{proofbox}
+用一维系统说明这个区别。考虑
+\begin{equation}
+  \dot{x}=0.
+\end{equation}
+它的解为
+\begin{equation}
+  x(t)=x(0).
+\end{equation}
+给定任意 $\varepsilon>0$，只要取 $\delta=\varepsilon$，当 $\abs{x(0)}<\delta$ 时，就有
+\begin{equation}
+  \abs{x(t)}=\abs{x(0)}<\varepsilon,
+  \qquad t\ge 0.
+\end{equation}
+所以原点是 Lyapunov 稳定的。但是如果 $x(0)\ne 0$，那么 $x(t)$ 永远等于 $x(0)$，并不会趋近于 $0$。因此这个系统稳定，但不渐近稳定。
+\end{proofbox}
+
+\section{渐近稳定}
+
+很多时候，控制系统不只希望状态不要跑远，还希望状态最后真的回到平衡点。这个更强的性质称为渐近稳定（asymptotic stability）。
+
+仍然考虑原点平衡的系统。如果原点 Lyapunov 稳定，并且存在某个半径 $r>0$，使得只要
+\begin{equation}
+  \norm{\vect{x}(0)}<r,
+  \label{eq:asymptotic-initial}
+\end{equation}
+就有
+\begin{equation}
+  \lim_{t\to\infty}\vect{x}(t)=\vect{0},
+  \label{eq:asymptotic-convergence}
+\end{equation}
+那么称原点是渐近稳定的。
+
+这个定义由两部分组成。第一部分是 Lyapunov 稳定：初始状态足够靠近时，轨迹不会先跑得很远。第二部分是吸引性（attractivity）：轨迹最终会趋近于平衡点。两者合在一起，才是渐近稳定。
+
+为什么要同时要求这两部分？因为“最后会回来”和“过程中不乱跑”是两个不同的要求。控制系统通常既希望状态最终回到目标，也希望中间过程不要发生危险的大偏移。Lyapunov 稳定管的是全过程的有界性，吸引性管的是长期趋势。
+
+最简单的一维例子是
+\begin{equation}
+  \dot{x}=a x.
+\end{equation}
+它的解是
+\begin{equation}
+  x(t)=e^{at}x(0).
+\end{equation}
+当 $a<0$ 时，$e^{at}\to 0$，所以 $x(t)\to 0$。而且初始值越小，整个轨迹也越小，因此原点是渐近稳定的。当 $a>0$ 时，$e^{at}$ 会随时间增长，只要 $x(0)\ne 0$，状态就会离原点越来越远，因此原点不稳定。
+
+\begin{proofbox}
+证明 $\dot{x}=a x$ 在 $a<0$ 时原点渐近稳定。系统解为
+\begin{equation}
+  x(t)=e^{at}x(0).
+\end{equation}
+因为 $a<0$，所以对所有 $t\ge 0$ 都有 $0<e^{at}\le 1$。于是
+\begin{equation}
+  \abs{x(t)}=e^{at}\abs{x(0)}\le \abs{x(0)}.
+\end{equation}
+给定任意 $\varepsilon>0$，取 $\delta=\varepsilon$。如果 $\abs{x(0)}<\delta$，则
+\begin{equation}
+  \abs{x(t)}\le \abs{x(0)}<\varepsilon,
+  \qquad t\ge 0.
+\end{equation}
+所以原点 Lyapunov 稳定。另一方面，由 $a<0$ 可知
+\begin{equation}
+  \lim_{t\to\infty}e^{at}=0,
+\end{equation}
+因此
+\begin{equation}
+  \lim_{t\to\infty}x(t)=0.
+\end{equation}
+所以原点渐近稳定。
+\end{proofbox}
+
+
+到这里，稳定性已经有了清楚的定义。但定义本身还不是判别方法。真正的问题是：给定一个系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}),
+\end{equation}
+我们怎样判断原点到底稳定不稳定？如果每次都要求出系统的精确解 \(\vect{x}(t)\)，那非线性控制几乎就走不下去了。Lyapunov 方法的力量就在这里：它不要求我们先解出轨迹，而是通过构造一个合适的函数，直接观察轨迹附近的“能量”会不会增加。
+
+\section{Lyapunov 函数}
+
+Lyapunov 函数（Lyapunov function）的直觉很像物理里的能量函数。想象一个小球在碗里运动：小球离碗底越远，势能越高；如果系统有阻尼，那么能量会不断下降，小球最后会回到碗底。Lyapunov 的想法就是把这个直觉抽象出来：如果我们能找到一个函数 \(V(\vect{x})\)，它在平衡点处最小，并且沿着系统运动不会增加，那么状态就不应该越跑越远；如果它还会严格下降，那么状态往往会被拉回平衡点。
+
+这里的 \(V(\vect{x})\) 不是随便选的函数。为了让它像“离原点的能量”，它至少应该满足两个要求。第一，在原点处为零：
+\begin{equation}
+  V(\vect{0})=0.
+  \label{eq:positive-definite-zero}
+\end{equation}
+第二，只要 \(\vect{x}\ne \vect{0}\)，它就大于零：
+\begin{equation}
+  V(\vect{x})>0.
+  \label{eq:positive-definite-positive}
+\end{equation}
+满足这两个条件的函数称为正定函数（positive definite function）。正定的意思不是说函数永远大于零，而是说除了平衡点本身以外，所有附近的状态都对应一个正的数值。这样 \(V\) 才能用来衡量状态离平衡点的程度。
+
+最常见的例子是
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose \mat{P}\vect{x},
+\end{equation}
+其中 \(\mat{P}\) 是对称正定矩阵。如果 \(\mat{P}=\mat{I}\)，那么
+\begin{equation}
+  V(\vect{x})=\vect{x}\transpose \vect{x}=\norm{\vect{x}}^2.
+\end{equation}
+这就是状态到原点距离的平方。它在原点为零，离原点越远越大，所以非常适合作为最基础的 Lyapunov 函数候选。
+
+只看 \(V(\vect{x})\) 本身还不够。稳定性关心的是系统运动以后会发生什么，所以还要看 \(V\) 沿着系统轨迹的变化率。由链式法则可得
+\begin{equation}
+  \dot V(\vect{x})
+  = \frac{\partial V}{\partial \vect{x}}\dot{\vect{x}}
+  = \frac{\partial V}{\partial \vect{x}}\vect{f}(\vect{x}).
+  \label{eq:lyapunov-derivative-along-trajectory}
+\end{equation}
+式 \eqref{eq:lyapunov-derivative-along-trajectory} 中的 \(\dot V\) 不是对某个孤立变量求导，而是沿着系统轨迹求导。也就是说，状态按照 \(\dot{\vect{x}}=\vect{f}(\vect{x})\) 运动时，\(V(\vect{x}(t))\) 随时间怎样变化。
+
+如果在原点附近有
+\begin{equation}
+  \dot V(\vect{x})\le 0,
+  \label{eq:vdot-nonpositive}
+\end{equation}
+那么 \(V\) 沿轨迹不会增加。直观上，系统的“能量”不会变大，所以只要初始状态足够靠近原点，轨迹就不会突然逃到很远的地方。这通常对应 Lyapunov 稳定。如果更强一些，有
+\begin{equation}
+  \dot V(\vect{x})<0,
+  \qquad \vect{x}\ne \vect{0},
+  \label{eq:vdot-negative}
+\end{equation}
+那么除了原点以外，\(V\) 会严格下降。直观上，系统不断损失“能量”，状态就会向原点靠近。这通常对应渐近稳定。
+
+更正式地说，如果存在一个正定函数 \(V(\vect{x})\)，并且 \(\dot V(\vect{x})\le 0\)，那么原点是 Lyapunov 稳定的。如果 \(V(\vect{x})\) 正定，并且 \(\dot V(\vect{x})\) 负定（negative definite），也就是除原点外严格小于零，那么原点是渐近稳定的。这里先把定理理解成一种判断规则：\(V\) 负责描述状态离原点有多远，\(\dot V\) 负责描述这个距离指标会不会随系统运动而增加。
+
+下面给出这个判据的证明。证明的核心不是求解微分方程，而是利用 \(V\) 的等值线把状态困在原点附近。为了避免技术细节过多，假设 \(V\) 连续可微，\(\vect{f}\) 连续，并且讨论都发生在原点附近的一个邻域内。
+
+\begin{proofbox}
+先证明 Lyapunov 稳定。按照前面式 \eqref{eq:lyap-stable-initial}--\eqref{eq:lyap-stable-bound} 的定义，我们需要说明：对任意一个希望轨迹不要跑出的半径 \(\varepsilon>0\)，都可以构造出一个初始半径 \(\delta>0\)，使得只要初始状态满足 \(\norm{\vect{x}(0)}<\delta\)，之后所有时间都满足 \(\norm{\vect{x}(t)}<\varepsilon\)。在球面
+\begin{equation}
+  \norm{\vect{x}}=\varepsilon
+\end{equation}
+上，因为 \(V\) 连续，并且由式 \eqref{eq:positive-definite-positive} 可知 \(V\) 在除原点外为正，所以 \(V\) 有一个正的最小值，记为
+\begin{equation}
+  m_\varepsilon
+  =\min_{\norm{\vect{x}}=\varepsilon}V(\vect{x})>0.
+\end{equation}
+又因为式 \eqref{eq:positive-definite-zero} 给出 \(V(\vect{0})=0\)，并且 \(V\) 连续，所以可以取足够小的 \(\delta>0\)。这个 \(\delta\) 正是式 \eqref{eq:lyap-stable-initial} 中需要构造的初始半径；当 \(\norm{\vect{x}(0)}<\delta\) 时，有
+\begin{equation}
+  V(\vect{x}(0))<m_\varepsilon.
+\end{equation}
+由于式 \eqref{eq:vdot-nonpositive} 给出 \(\dot V(\vect{x})\le 0\)，沿系统轨迹有
+\begin{equation}
+  V(\vect{x}(t))\le V(\vect{x}(0))<m_\varepsilon,
+  \qquad t\ge 0.
+\end{equation}
+如果轨迹在某个时刻第一次到达球面 \(\norm{\vect{x}}=\varepsilon\)，那么那一刻必须满足
+\begin{equation}
+  V(\vect{x}(t))\ge m_\varepsilon,
+\end{equation}
+这与前面的 \(V(\vect{x}(t))<m_\varepsilon\) 矛盾。因此轨迹不可能碰到这个球面，更不可能跑到球面外面。于是
+\begin{equation}
+  \norm{\vect{x}(t)}<\varepsilon,
+  \qquad t\ge 0,
+\end{equation}
+这正是式 \eqref{eq:lyap-stable-bound} 要求的结论，因此原点 Lyapunov 稳定。
+
+再证明渐近稳定。按照式 \eqref{eq:asymptotic-initial}--\eqref{eq:asymptotic-convergence} 的定义，除了 Lyapunov 稳定以外，还要证明轨迹最终收敛到原点。现在进一步假设式 \eqref{eq:vdot-negative} 成立，也就是 \(\dot V(\vect{x})\) 负定。由刚才已经得到的结论，原点至少是 Lyapunov 稳定的，所以从足够小的初始状态出发，轨迹会一直留在原点附近。取一个足够小的常数 \(c>0\)，考虑集合
+\begin{equation}
+  \Omega_c=\{\vect{x}:V(\vect{x})\le c\}.
+\end{equation}
+因为式 \eqref{eq:vdot-nonpositive} 保证 \(\dot V\le 0\)，只要轨迹从 \(\Omega_c\) 内出发，它以后就一直留在 \(\Omega_c\) 内。现在任取一个小半径 \(\eta>0\)。由刚刚证明的 Lyapunov 稳定性，也就是式 \eqref{eq:lyap-stable-initial}--\eqref{eq:lyap-stable-bound} 所描述的性质，可知存在 \(d_\eta>0\)，使得一旦轨迹进入 \(\norm{\vect{x}}<d_\eta\)，之后就会一直留在 \(\norm{\vect{x}}<\eta\) 内。
+
+假设轨迹永远不进入 \(\norm{\vect{x}}<d_\eta\)。那么它会一直停留在集合
+\begin{equation}
+  K_\eta=\{\vect{x}\in\Omega_c: \norm{\vect{x}}\ge d_\eta\}
+\end{equation}
+中。这个集合不包含原点。由于式 \eqref{eq:vdot-negative} 说明 \(\dot V\) 负定，并且 \(\dot V\) 连续，在这个集合上存在一个常数 \(a_\eta>0\)，使得
+\begin{equation}
+  \dot V(\vect{x})\le -a_\eta,
+  \qquad \vect{x}\in K_\eta.
+\end{equation}
+于是沿轨迹有
+\begin{equation}
+  V(\vect{x}(t))\le V(\vect{x}(0))-a_\eta t.
+\end{equation}
+当 \(t\) 足够大时，右边会变成负数。但由式 \eqref{eq:positive-definite-zero}--\eqref{eq:positive-definite-positive} 可知，\(V\) 是正定函数，不可能为负。这就产生矛盾。因此轨迹必然在有限时间内进入 \(\norm{\vect{x}}<d_\eta\)，并且进入以后一直留在 \(\norm{\vect{x}}<\eta\) 内。
+
+由于 \(\eta>0\) 可以任意小，所以轨迹最终会进入任意小的原点邻域，并且留在其中。这说明
+\begin{equation}
+  \lim_{t\to\infty}\vect{x}(t)=\vect{0}.
+\end{equation}
+这正是式 \eqref{eq:asymptotic-convergence} 的收敛要求。结合 Lyapunov 稳定性，原点就是渐近稳定的。
+\end{proofbox}
+
+这个证明说明，Lyapunov 函数并不是一个只有物理直觉的说法。它背后的严格逻辑是：正定的 \(V\) 在原点周围形成一层一层的闭合等值线；\(\dot V\le 0\) 说明轨迹不能穿过这些等值线向外逃走；\(\dot V<0\) 进一步说明轨迹不能永远停在远离原点的地方，所以最后必须向原点收敛。
+
+\begin{examplebox}
+考虑一维系统
+\begin{equation}
+  \dot{x}=-x.
+\end{equation}
+选择
+\begin{equation}
+  V(x)=\frac{1}{2}x^2.
+\end{equation}
+这个函数在 \(x=0\) 时为零，在 \(x\ne 0\) 时大于零，所以是正定的。沿系统轨迹求导，得到
+\begin{equation}
+  \dot V(x)=x\dot{x}=x(-x)=-x^2.
+\end{equation}
+当 \(x\ne 0\) 时，\(\dot V(x)<0\)。所以 \(V\) 沿轨迹严格下降，原点是渐近稳定的。
+\end{examplebox}
+
+这个例子也说明了 Lyapunov 方法的一个优点：我们没有先写出解 \(x(t)=e^{-t}x(0)\)，也能判断稳定性。对于简单线性系统，求解当然不难；但对于复杂非线性系统，直接求解经常不现实，这时 Lyapunov 函数就变得非常重要。
+
+再看一个稳定但不渐近稳定的例子：
+\begin{equation}
+  \dot{x}=0.
+\end{equation}
+仍然选
+\begin{equation}
+  V(x)=\frac{1}{2}x^2.
+\end{equation}
+则
+\begin{equation}
+  \dot V(x)=x\dot{x}=0.
+\end{equation}
+这说明 \(V\) 不增加，所以状态不会离原点更远；但 \(V\) 也不下降，所以状态不会自动回到原点。这个结论和前面用显式解得到的判断一致：原点 Lyapunov 稳定，但不是渐近稳定。
+
+二维系统里也常用同样的思路。考虑
+\begin{equation}
+  \dot{\vect{x}}=\mat{A}\vect{x},
+  \qquad
+  \mat{A}=\begin{bmatrix}
+    -1 & 0 \\
+    0 & -2
+  \end{bmatrix}.
+\end{equation}
+选取
+\begin{equation}
+  V(\vect{x})=\frac{1}{2}\vect{x}\transpose\vect{x}
+  =\frac{1}{2}(x_1^2+x_2^2).
+\end{equation}
+沿轨迹求导，有
+\begin{align}
+  \dot V(\vect{x})
+  &= x_1\dot{x}_1+x_2\dot{x}_2 \notag\\
+  &= x_1(-x_1)+x_2(-2x_2) \notag\\
+  &= -x_1^2-2x_2^2.
+\end{align}
+只要 \(\vect{x}\ne \vect{0}\)，上式就严格小于零，所以原点渐近稳定。这里 \(x_1\) 和 \(x_2\) 两个方向都在衰减，而且第二个方向衰减得更快。
+
+当然，Lyapunov 函数并不总是 \(\frac{1}{2}\vect{x}\transpose\vect{x}\)。对于非线性系统，常常需要根据系统结构来猜。例如系统里如果出现 \(\sin x\)、弹簧势能、电容电感能量、参数误差等结构，Lyapunov 函数也会相应地包含这些项。自适应控制里最经典的做法，就是把跟踪误差的能量和参数估计误差的能量放在同一个 \(V\) 里面，然后设计控制律和自适应律，让 \(\dot V\le 0\)。
+
+因此，学习 Lyapunov 函数时，最重要的不是记住某一个固定公式，而是记住它的角色：\(V\) 像一个能量或距离指标，\(\dot V\) 描述这个指标沿系统运动的变化。如果 \(V\) 正定而 \(\dot V\) 不增加，系统就有稳定的希望；如果 \(\dot V\) 还能严格下降，系统就有回到平衡点的希望。
+
+
+本节到这里建立了四个层次：平衡点只是“停在那里不动”；Lyapunov 稳定表示“小扰动不会造成大偏离”；渐近稳定进一步表示“小扰动以后最终会回到平衡点”；Lyapunov 函数则提供了一种不用直接求解微分方程的稳定性判别工具。一个更细的问题随之出现：当 \(\dot V\le 0\) 但不严格小于零时，系统到底会收敛到哪里。
+
+\section{LaSalle 不变性原理}
+
+上一节的 Lyapunov 定理有一个非常清楚的分界：如果 \(\dot V\le 0\)，通常可以证明稳定；如果 \(\dot V<0\)，通常可以证明渐近稳定。可是很多实际系统，特别是自适应控制系统，往往只能得到
+\begin{equation}
+  \dot V(\vect{x})\le 0,
+\end{equation}
+而不能得到除原点外严格小于零。也就是说，\(V\) 确实不会增加，但它可能在某些方向上不下降。这个时候，仅靠上一节的结论，只能说轨迹不会跑远，却还不能直接说轨迹一定回到原点。
+
+LaSalle 不变性原理（LaSalle invariance principle）就是为了解决这个问题。它问得更细：如果 \(V\) 不增加，那么轨迹最后会被限制到哪里？答案不是简单地看 \(\dot V\le 0\)，而是要看 \(\dot V=0\) 的地方里面，哪些点真的允许系统一直待在那里。
+
+先介绍一个关键词：不变集合（invariant set）。如果一个集合 \(S\) 有这样的性质：只要系统从 \(S\) 里面出发，它以后的轨迹永远都留在 \(S\) 里面，那么 \(S\) 就是不变集合。用公式说，就是
+\begin{equation}
+  \vect{x}(0)\in S
+  \quad\Longrightarrow\quad
+  \vect{x}(t)\in S,
+  \qquad t\ge 0.
+\end{equation}
+这个概念很重要，因为 \(\dot V=0\) 只表示在某个瞬间 \(V\) 不变，并不表示系统可以永远停在那里。一个点即使满足 \(\dot V=0\)，下一瞬间也可能被系统动力学带到 \(\dot V<0\) 的地方。
+
+现在考虑系统
+\begin{equation}
+  \dot{\vect{x}}=\vect{f}(\vect{x}),
+\end{equation}
+并且在某个有界闭集合 \(\Omega\) 内存在连续可微函数 \(V(\vect{x})\)，满足
+\begin{equation}
+  \dot V(\vect{x})\le 0,
+  \qquad \vect{x}\in \Omega.
+\end{equation}
+定义
+\begin{equation}
+  E=\{\vect{x}\in\Omega: \dot V(\vect{x})=0\}.
+  \label{eq:lasalle-zero-derivative-set}
+\end{equation}
+式 \eqref{eq:lasalle-zero-derivative-set} 定义的集合 \(E\) 是所有让 \(V\) 暂时不下降的点。LaSalle 不变性原理说：轨迹最后不会只是随便靠近 \(E\)，而是会趋近于 \(E\) 中最大的那个不变集合。把这个最大的不可逃离部分记为 \(M\)，则有
+\begin{equation}
+  \operatorname{dist}(\vect{x}(t),M)\to 0,
+  \qquad t\to\infty.
+\end{equation}
+这里 \(\operatorname{dist}(\vect{x},M)\) 表示点 \(\vect{x}\) 到集合 \(M\) 的距离，形式定义为
+\begin{equation}
+  \operatorname{dist}(\vect{x},M)
+  =\inf_{\vect{y}\in M}\norm{\vect{x}-\vect{y}}.
+  \label{eq:distance-to-set-definition}
+\end{equation}
+式 \eqref{eq:distance-to-set-definition} 的意思是，在集合 \(M\) 里取所有可能的点 \(\vect{y}\)，计算 \(\vect{x}\) 到这些点的距离，再取这些距离的最小下界。如果 \(M\) 是闭集，这个最小下界通常就可以理解为 \(\vect{x}\) 到 \(M\) 中最近点的距离。
+
+这句话听起来抽象，但它的意思很直观。\(\dot V\le 0\) 说明轨迹不能穿过 \(V\) 的等值线向外逃，所以轨迹被困在某个有界区域里。长期来看，如果轨迹还在某些地方让 \(\dot V<0\)，那么 \(V\) 就还会继续下降；只有当轨迹逐渐靠近那些能让 \(\dot V=0\) 并且还能一直留在 \(\dot V=0\) 里的运动时，\(V\) 才不会继续下降。LaSalle 原理把这个直觉严格化了。
+
+\begin{proofbox}
+这里只给证明思路。因为 \(\dot V\le 0\)，所以 \(V(\vect{x}(t))\) 单调不增。又因为轨迹被限制在有界闭集合 \(\Omega\) 里面，\(V\) 不会无限下降，因此 \(V(\vect{x}(t))\) 会趋近于某个极限值。
+
+再考虑轨迹的长期极限点，也就是存在某个时间序列 \(t_k\to\infty\)，使得 \(\vect{x}(t_k)\) 逐渐靠近的那些点。由于轨迹留在有界闭集合里，这些长期极限点存在。记所有长期极限点组成的集合为 \(\omega\)。可以证明 \(\omega\) 是不变集合，并且在 \(\omega\) 上 \(V\) 必须保持常数。如果在 \(\omega\) 中某个点有 \(\dot V<0\)，那么沿着该点附近的轨迹 \(V\) 还会下降，这会和 \(V\) 已经趋近极限值矛盾。因此 \(\omega\subset E\)。
+
+既然 \(\omega\) 本身是不变集合，并且 \(\omega\subset E\)，它一定包含在 \(E\) 中最大的那个不变集合 \(M\) 里面。所以轨迹最后只能趋近于 \(M\)。这就是 LaSalle 不变性原理的核心逻辑。
+\end{proofbox}
+
+\begin{examplebox}
+先看一个抽象例子，说明 LaSalle 原理不一定给出收敛到原点。令 \(e\) 表示误差，令 \(b\) 表示常值偏置，并记
+\begin{equation}
+  \vect{z}=\begin{bmatrix}e & b\end{bmatrix}\transpose.
+\end{equation}
+考虑系统
+\begin{equation}
+  \dot e=-e,
+  \qquad
+  \dot b=0.
+\end{equation}
+也就是说，误差 \(e\) 会衰减，但偏置 \(b\) 完全不变。选取
+\begin{equation}
+  V(\vect{z})=\frac{1}{2}(e^2+b^2).
+\end{equation}
+沿轨迹求导，有
+\begin{equation}
+  \dot V(\vect{z})=e\dot e+b\dot b=-e^2\le 0.
+\end{equation}
+这里
+\begin{equation}
+  E=\{\vect{z}:\dot V(\vect{z})=0\}
+  =\{\vect{z}:e=0\}.
+\end{equation}
+当 \(e=0\) 时，系统满足 \(\dot e=0\)、\(\dot b=0\)，所以整条 \(b\) 轴都是不变集合。因此最大的不可逃离部分就是
+\begin{equation}
+  M=\{\vect{z}:e=0\}.
+\end{equation}
+LaSalle 原理告诉我们，轨迹会趋近于这条直线，而不是一定趋近于原点。事实上，系统解满足 \(e(t)\to 0\)，但 \(b(t)=b(0)\) 不变。这个例子说明：\(\dot V\le 0\) 能保证能量不增加，但不一定能保证每一个状态分量都收敛到零。
+\end{examplebox}
+
+\begin{examplebox}
+再看一个物理例子：阻尼振子。令 \(q\) 表示位移，令 \(v\) 表示速度，并记
+\begin{equation}
+  \vect{x}=\begin{bmatrix}q & v\end{bmatrix}\transpose.
+\end{equation}
+若弹簧力把质点拉回原点，阻尼力与速度方向相反，则系统可写为
+\begin{equation}
+  \dot q=v,
+  \qquad
+  \dot v=-q-v.
+\end{equation}
+其中 \(-q\) 是恢复力项，\(-v\) 是阻尼项。选取能量函数
+\begin{equation}
+  V(\vect{x})=\frac{1}{2}(q^2+v^2).
+\end{equation}
+沿轨迹求导，得到
+\begin{align}
+  \dot V(\vect{x})
+  &=q\dot q+v\dot v \notag\\
+  &=qv+v(-q-v) \notag\\
+  &=-v^2.
+\end{align}
+这里 \(\dot V\le 0\)，但它不是负定的，因为当 \(v=0\) 时 \(\dot V=0\)。所以只用上一节的严格 Lyapunov 定理，还不能直接推出渐近稳定。
+
+现在使用 LaSalle 原理。首先
+\begin{equation}
+  E=\{\vect{x}:\dot V(\vect{x})=0\}
+  =\{\vect{x}:v=0\}.
+\end{equation}
+但是，在集合 \(E\) 上如果 \(v=0\)，则
+\begin{equation}
+  \dot v=-q.
+\end{equation}
+若要轨迹一直留在 \(E\) 里面，就必须一直保持 \(v=0\)，也就是需要 \(\dot v=0\)。因此必须有 \(q=0\)。所以 \(E\) 中最大的不可逃离部分只有原点：
+\begin{equation}
+  M=\{\vect{0}\}.
+\end{equation}
+由 LaSalle 不变性原理可知，轨迹最终趋近于原点。因此虽然 \(\dot V\) 只是半负定，系统仍然是渐近稳定的。
+\end{examplebox}
+
+这个例子正好说明 LaSalle 原理比简单地看 \(\dot V\) 的符号更细。\(\dot V=0\) 的集合可能很大，但真正重要的是其中能让系统永远停留的那一部分。如果那一部分只有原点，就可以得到收敛到原点；如果那一部分是一条线、一个面或更大的集合，那么通常只能得到收敛到那个集合。
+
+这也是它在自适应控制中非常常见的原因。自适应控制里常常能证明误差能量不增加，也就是 \(\dot V\le 0\)，但参数误差对应的方向未必让 \(\dot V\) 严格下降。此时分析通常分成两步：先用 Lyapunov 函数证明所有信号有界，再借助不变性或极限性质判断跟踪误差是否收敛。
+
+\section{Barbalat 引理}
+
+LaSalle 不变性原理主要适合自治系统，也就是系统右端不显含时间的情形。在自适应控制里，还经常遇到另一类证明。我们通过 Lyapunov 函数得到
+\begin{equation}
+  V(t)\ge 0,
+  \qquad
+  \dot V(t)\le -s^2(t),
+\end{equation}
+其中 \(s(t)\) 是某个误差信号，例如跟踪误差、滤波误差或滑模变量。因为 \(V(t)\) 有下界，所以把上式从 \(0\) 积分到 \(T\)，可以得到
+\begin{equation}
+  \int_0^T s^2(t)\,\dd t
+  \le V(0)-V(T)
+  \le V(0).
+\end{equation}
+令 \(T\to\infty\)，就有
+\begin{equation}
+  \int_0^\infty s^2(t)\,\dd t<\infty.
+  \label{eq:square-integrable-signal}
+\end{equation}
+式 \eqref{eq:square-integrable-signal} 表示 \(s(t)\) 的平方面积有限，也常说 \(s(t)\) 是平方可积的（square integrable）。但是，平方可积本身还不能直接推出 \(s(t)\to 0\)。一个信号可以在越来越窄的时间区间里突然冒出尖峰；只要尖峰足够窄，总面积仍然可能有限，但信号本身并不真正趋近于零。
+
+Barbalat 引理（Barbalat's lemma）正是用来补上这个缺口的。它说，如果一个信号的积分有限，并且这个信号变化得不至于越来越剧烈，那么这个信号必须趋近于零。这里“变化得不剧烈”通常用一致连续（uniform continuity）来表达。
+
+先说明一致连续。函数 \(s(t)\) 在 \([0,\infty)\) 上一致连续，是指对任意给定的 \(\varepsilon>0\)，都存在一个 \(\delta>0\)，使得对任意 \(t_1,t_2\ge 0\)，只要
+\begin{equation}
+  \abs{t_1-t_2}<\delta,
+\end{equation}
+就有
+\begin{equation}
+  \abs{s(t_1)-s(t_2)}<\varepsilon.
+\end{equation}
+这里的关键是：同一个 \(\delta\) 对所有时间都有效。它排除了那种越到后面越尖、越抖、越快的信号。
+
+在控制证明里，常用一个更容易检查的条件：如果 \(\dot s(t)\) 有界，那么 \(s(t)\) 一致连续。因为导数有界表示信号变化速度有上限，它不可能在极短时间里突然跳出很高的尖峰。
+
+Barbalat 引理的常用表述如下：如果 \(s(t)\) 一致连续，并且
+\begin{equation}
+  \int_0^\infty \abs{s(t)}\,\dd t<\infty,
+\end{equation}
+那么
+\begin{equation}
+  \lim_{t\to\infty}s(t)=0.
+\end{equation}
+在很多控制书里也会使用平方形式：如果 \(s(t)\) 一致连续，并且
+\begin{equation}
+  \int_0^\infty s^2(t)\,\dd t<\infty,
+\end{equation}
+那么
+\begin{equation}
+  \lim_{t\to\infty}s(t)=0.
+\end{equation}
+这个平方形式最常出现在 Lyapunov 分析里，因为 \(\dot V\) 往往给出的是 \(-s^2(t)\) 这样的项。
+
+\begin{proofbox}
+证明平方形式的核心思想。设 \(s(t)\) 一致连续，并且
+\begin{equation}
+  \int_0^\infty s^2(t)\,\dd t<\infty.
+\end{equation}
+反设 \(s(t)\) 不趋近于零。则存在某个常数 \(\varepsilon>0\)，以及一列时间 \(t_k\to\infty\)，使得
+\begin{equation}
+  \abs{s(t_k)}\ge \varepsilon.
+\end{equation}
+由一致连续性可知，存在 \(\delta>0\)，使得只要 \(\abs{t-t_k}<\delta\)，就有
+\begin{equation}
+  \abs{s(t)-s(t_k)}<\frac{\varepsilon}{2}.
+\end{equation}
+于是对这些时间附近的区间，有
+\begin{equation}
+  \abs{s(t)}\ge \frac{\varepsilon}{2}.
+\end{equation}
+也就是说，每当 \(s(t_k)\) 离零不小的时候，它不可能只在一个瞬间冒出来，而必须在长度至少与 \(\delta\) 同阶的时间区间里保持不小。这样每个区间都会贡献一块正的面积。粗略地说，
+\begin{equation}
+  \text{每个小区间上的面积}
+  \ge
+  \left(\frac{\varepsilon}{2}\right)^2\delta.
+\end{equation}
+由于 \(t_k\to\infty\)，可以取出彼此不重叠的这些小区间。于是 \(\int_0^\infty s^2(t)\,\dd t\) 会累积出无穷多块正面积，从而发散。这与平方可积矛盾。因此必须有
+\begin{equation}
+  \lim_{t\to\infty}s(t)=0.
+\end{equation}
+\end{proofbox}
+
+这个证明说明，Barbalat 引理并不是神秘技巧。平方可积告诉我们“总面积有限”；一致连续告诉我们“不能出现无限窄的尖峰”。两者合在一起，就迫使信号最后只能趋近于零。
+
+\begin{examplebox}
+考虑一个误差信号 \(s(t)\)。假设 Lyapunov 分析得到
+\begin{equation}
+  \dot V(t)=-s^2(t),
+  \qquad
+  V(t)\ge 0.
+\end{equation}
+对两边积分，有
+\begin{align}
+  \int_0^T s^2(t)\,\dd t
+  &=V(0)-V(T) \notag\\
+  &\le V(0).
+\end{align}
+因此
+\begin{equation}
+  \int_0^\infty s^2(t)\,\dd t<\infty.
+\end{equation}
+如果还能证明 \(\dot s(t)\) 有界，那么 \(s(t)\) 一致连续。由 Barbalat 引理可得
+\begin{equation}
+  \lim_{t\to\infty}s(t)=0.
+\end{equation}
+这就是自适应控制里非常常见的一种收敛证明模板：Lyapunov 函数先给出有界性和平方可积性，Barbalat 引理再把平方可积性转化为误差信号收敛到零。
+\end{examplebox}
+
+Barbalat 引理和 LaSalle 不变性原理解决的是相近但不完全相同的问题。LaSalle 更像是在状态空间里寻找 \(\dot V=0\) 集合中的最大不变部分；Barbalat 更像是在时间轴上判断一个信号是否最终消失。实际控制证明中，两者经常扮演相似角色：当 \(\dot V\) 不是严格负定时，它们帮助我们从“能量不增加”进一步得到“某个误差信号收敛”。
+
+本章形成了一条完整的稳定性主线：先定义稳定和渐近稳定，再用 Lyapunov 函数判断稳定性，然后用 LaSalle 不变性原理处理 \(\dot V\le 0\) 但不严格下降的情形，最后用 Barbalat 引理把平方可积的误差信号进一步转化为收敛结论。这样一来，稳定性不再只是“看轨迹会不会跑远”的直观判断，而变成了一套可以直接用于控制器分析和设计的数学工具。

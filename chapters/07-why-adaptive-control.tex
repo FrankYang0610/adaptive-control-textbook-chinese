@@ -1,0 +1,289 @@
+\chapter{为什么需要自适应控制}
+
+前面几章已经建立了两条基础线索。第一条线索是建模：一个物理系统可以被写成状态空间模型，例如第四章的式 \eqref{eq:general-continuous-state-equation}。第二条线索是稳定性：如果闭环系统可以被整理成线性系统，或者在平衡点附近近似成线性系统，那么第六章的 Hurwitz 条件、二次型 Lyapunov 函数和 Lyapunov 方程就能帮助我们判断它是否稳定。
+
+但是这里有一个很自然的问题：这些设计和判断往往都依赖模型参数。质量是多少，阻尼是多少，电阻是多少，增益是多少，摩擦有多强，这些数值如果都准确已知，控制器当然比较好设计。可是在真实系统中，参数很少完全准确。一个机器人抓起不同重量的物体，等效质量会变；一个电机运行一段时间之后，电阻和摩擦会变；一个飞行器在不同高度和速度下，气动力参数也会变。于是控制问题从“怎样控制一个已知系统”变成了“怎样控制一个参数不完全已知的系统”。
+
+自适应控制（adaptive control）正是为这个问题出现的。它不满足于只用一组固定参数设计控制器，而是让控制器在系统运行过程中根据观测到的信号调整自己。粗略地说，自适应控制希望做到：一边控制，一边学习参数；参数估计还不准时，系统也不能乱掉；估计逐渐变好时，控制效果也逐渐变好。
+
+\section{控制器为什么依赖模型参数}
+
+先看一个最简单的一阶系统：
+\begin{equation}
+  \dot{x}=a x+b u,
+  \label{eq:first-order-uncertain-plant}
+\end{equation}
+其中 \(x\) 是状态，\(u\) 是控制输入，\(a\) 和 \(b\) 是系统参数。参数 \(a\) 描述系统自身的增长或衰减趋势，参数 \(b\) 描述输入 \(u\) 对状态的作用强度。若 \(b\ne 0\)，并且 \(a,b\) 都已知，我们可以选择状态反馈（state feedback）
+\begin{equation}
+  u=-k x.
+  \label{eq:fixed-state-feedback}
+\end{equation}
+把式 \eqref{eq:fixed-state-feedback} 代入式 \eqref{eq:first-order-uncertain-plant}，得到闭环系统
+\begin{equation}
+  \dot{x}=(a-bk)x.
+  \label{eq:first-order-closed-loop}
+\end{equation}
+根据第六章的一维线性系统结论，只要
+\begin{equation}
+  a-bk<0,
+  \label{eq:first-order-closed-loop-stability-condition}
+\end{equation}
+状态 \(x(t)\) 就会收敛到零。也就是说，控制器增益 \(k\) 不能随便选，它必须和系统参数 \(a,b\) 配合起来。
+
+如果我们希望闭环系统具有指定的衰减速度 \(\alpha>0\)，也就是希望
+\begin{equation}
+  \dot{x}=-\alpha x,
+  \label{eq:desired-first-order-closed-loop}
+\end{equation}
+那么比较式 \eqref{eq:first-order-closed-loop} 和式 \eqref{eq:desired-first-order-closed-loop} 可得
+\begin{equation}
+  a-bk=-\alpha.
+\end{equation}
+因此可以选
+\begin{equation}
+  k=\frac{a+\alpha}{b}.
+  \label{eq:ideal-feedback-gain}
+\end{equation}
+这个公式非常简单，但它已经揭示了一个核心事实：理想控制器依赖真实参数。若 \(a,b\) 知道得准确，式 \eqref{eq:ideal-feedback-gain} 就能直接给出合适的反馈增益；若 \(a,b\) 不准确，计算出来的 \(k\) 也会偏离理想值。
+
+\begin{examplebox}
+考虑一个质量阻尼系统
+\begin{equation}
+  m\dot{v}=u-cv,
+  \label{eq:mass-damper-velocity-model}
+\end{equation}
+其中 \(v\) 是速度，\(m>0\) 是质量，\(c>0\) 是阻尼系数。若希望速度按 \(\dot v=-\alpha v\) 衰减，可以选择
+\begin{equation}
+  u=cv-m\alpha v.
+  \label{eq:mass-damper-ideal-control}
+\end{equation}
+把式 \eqref{eq:mass-damper-ideal-control} 代入式 \eqref{eq:mass-damper-velocity-model}，得到
+\begin{equation}
+  m\dot v=-m\alpha v,
+  \qquad
+  \dot v=-\alpha v.
+\end{equation}
+这说明控制输入中直接用到了 \(m\) 和 \(c\)。如果真实质量改变了，或者阻尼估计错了，同一个控制律就不再精确地产生想要的闭环行为。
+\end{examplebox}
+
+这个例子看起来很朴素，却是自适应控制的出发点。很多控制器并不是只需要知道“系统大概是什么样”，而是需要知道参数的具体数值。参数越准，控制器越能按照设计目标工作；参数越不准，闭环系统和设计时想象的系统就越不一样。
+
+\section{参数失配会造成什么问题}
+
+真实系统的参数记为 \(a_\star,b_\star\)，设计控制器时使用的标称参数（nominal parameters）记为 \(a_0,b_0\)。如果仍然按照式 \eqref{eq:ideal-feedback-gain} 的想法选取
+\begin{equation}
+  k_0=\frac{a_0+\alpha}{b_0},
+  \label{eq:nominal-feedback-gain}
+\end{equation}
+那么真实闭环系统不是 \(\dot x=-\alpha x\)，而是
+\begin{equation}
+  \dot{x}
+  =
+  (a_\star-b_\star k_0)x.
+  \label{eq:true-closed-loop-with-nominal-gain}
+\end{equation}
+因此真正决定稳定性的，是式 \eqref{eq:true-closed-loop-with-nominal-gain} 中的系数 \(a_\star-b_\star k_0\)，而不是设计时希望得到的 \(-\alpha\)。
+
+这件事可以分成三种情况理解。第一种情况是参数误差很小，虽然闭环衰减速度不等于 \(\alpha\)，但仍然有 \(a_\star-b_\star k_0<0\)，系统还是稳定的。第二种情况是参数误差比较大，闭环仍然稳定，但收敛变慢，超调变大，控制输入变得更激烈。第三种情况最危险：参数失配改变了闭环符号，使得
+\begin{equation}
+  a_\star-b_\star k_0>0.
+  \label{eq:wrong-sign-instability}
+\end{equation}
+这时状态会被指数放大，闭环系统反而不稳定。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.84cm,y=0.82cm,>=Stealth]
+    \fill[green!10] (-5.4,0.35) rectangle (0,2.95);
+    \fill[red!8] (0,0.35) rectangle (5.4,2.95);
+
+    \draw[-{Stealth[length=3mm,width=2mm]}, thick] (-5.65,0) -- (5.85,0)
+      node[right] {真实闭环系数 \(a_\star-b_\star k_0\)};
+    \draw[-{Stealth[length=3mm,width=2mm]}, thick] (0,-0.25) -- (0,3.55)
+      node[above] {效果};
+    \draw[dashed, gray!70] (0,0) -- (0,3.02);
+    \node[below] at (0,-0.06) {$0$};
+
+    \node[green!45!black, align=left, anchor=north west] at (-5.1,2.72)
+      {负数\\状态衰减\\闭环稳定};
+    \node[red!70!black, align=right, anchor=north east] at (5.1,2.72)
+      {正数\\状态增长\\闭环不稳定};
+
+    \draw[very thick, cyan!60!blue] (-1.7,0.25) -- (-1.7,2.72);
+    \draw[->, cyan!60!blue, thick] (-2.9,-0.82) -- (-1.78,0.24);
+    \node[cyan!60!blue, align=center] at (-3.05,-1.08)
+      {设计希望的\\闭环位置};
+
+    \draw[very thick, orange!85!black] (1.7,0.25) -- (1.7,2.72);
+    \draw[->, orange!85!black, thick] (2.85,-0.82) -- (1.78,0.24);
+    \node[orange!85!black, align=center] at (3.05,-1.08)
+      {参数失配后的\\真实位置};
+  \end{tikzpicture}
+  \caption{参数失配可能把真实闭环系统推到不稳定区域。}
+  \label{fig:parameter-mismatch-instability}
+\end{figure}
+
+图 \ref{fig:parameter-mismatch-instability} 表达的是一个非常重要的直觉：控制器是在模型上设计的，但系统是在真实世界里运行的。模型参数和真实参数之间的差距，会直接变成闭环系统的差距。稳定性分析不能只看设计模型，还要看真实闭环。
+
+在工程中，参数失配不一定表现为突然不稳定。有时它表现为“能用但不好用”：响应慢，振荡大，稳态误差明显，控制输入长期偏大，或者对外部扰动非常敏感。这些现象背后往往都有同一个原因：控制器以为自己面对的是一个参数为 \(a_0,b_0\) 的系统，但真正面对的是参数为 \(a_\star,b_\star\) 的系统。
+
+\section{鲁棒控制和自适应控制的区别}
+
+面对参数不确定性，一个直接想法是鲁棒控制（robust control）。鲁棒控制通常假设不确定性虽然存在，但它属于某个已知范围。例如
+\begin{equation}
+  a_\star\in [a_{\min},a_{\max}],
+  \qquad
+  b_\star\in [b_{\min},b_{\max}].
+  \label{eq:parameter-uncertainty-set}
+\end{equation}
+然后控制器要保证：只要真实参数落在这个范围里，闭环系统就能保持稳定，并且性能不至于太差。
+
+这种思想很强，也很可靠。它的核心语气是：“我不需要知道真实参数到底是多少，但我知道它不会超出某个范围，所以我要设计一个能覆盖整个范围的控制器。”如果不确定范围比较小，鲁棒控制往往非常有效；如果不确定范围很大，设计就可能变得保守。所谓保守，是指控制器为了照顾最坏情况，牺牲了很多正常情况下的性能。
+
+自适应控制的语气不太一样。它不是只固定地覆盖一个不确定集合，而是引入参数估计（parameter estimation）：
+\begin{equation}
+  \hat{\theta}(t)
+  \approx
+  \theta_\star,
+  \label{eq:parameter-estimation-idea}
+\end{equation}
+其中 \(\theta_\star\) 表示真实参数，\(\hat{\theta}(t)\) 表示随时间变化的参数估计。控制器不再只使用一组固定参数，而是使用当前估计值 \(\hat{\theta}(t)\)。随着系统运行，估计值根据误差信号不断更新。
+
+可以把二者的区别理解成下面这句话：鲁棒控制更像是“提前把不确定性包住”，自适应控制更像是“运行中逐渐辨认不确定性”。前者强调最坏情况下也要可靠，后者强调控制器可以根据数据改变自己。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth, node distance=1.3cm]
+    \tikzset{
+      box/.style={
+        draw,
+        rounded corners=2mm,
+        minimum width=3.25cm,
+        minimum height=1.0cm,
+        align=center,
+        fill=gray!5
+      },
+      robust/.style={box, fill=cyan!7},
+      adapt/.style={box, fill=green!7}
+    }
+    \node[robust] (uncertain) {不确定范围\\\(\theta_\star\in\Omega\)};
+    \node[robust, right=2.4cm of uncertain] (robustctrl) {固定鲁棒控制器\\覆盖整个 \(\Omega\)};
+    \node[adapt, below=1.4cm of uncertain] (signals) {运行数据\\状态、输出、误差};
+    \node[adapt, right=2.4cm of signals] (estimate) {在线估计\\\(\hat{\theta}(t)\)};
+    \node[adapt, right=2.4cm of estimate] (adaptctrl) {自适应控制器\\随估计改变};
+
+    \draw[->, thick] (uncertain) -- node[above] {设计时考虑} (robustctrl);
+    \draw[->, thick] (signals) -- node[above] {更新参数} (estimate);
+    \draw[->, thick] (estimate) -- node[above] {调整控制律} (adaptctrl);
+  \end{tikzpicture}
+  \caption{鲁棒控制和自适应控制处理不确定性的两种思路。}
+  \label{fig:robust-vs-adaptive-control}
+\end{figure}
+
+这并不表示二者互相排斥。实际上，很多现代方法会同时使用鲁棒项和自适应律。鲁棒项帮助系统抵抗未建模动态、扰动和估计误差；自适应律帮助系统根据数据调整参数。鲁棒自适应控制（robust adaptive control）正是在这种结合上发展出来的。
+
+\section{自适应控制的基本结构}
+
+现在可以给出一个通俗的结构。一个自适应控制系统通常包含三个核心部分。
+
+第一部分是被控对象（plant）。它是真实系统，可能含有未知参数：
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  f(\vect{x},u,\theta_\star),
+  \label{eq:adaptive-control-unknown-plant}
+\end{equation}
+其中 \(\vect{x}\) 是状态，\(u\) 是输入，\(\theta_\star\) 是未知但真实存在的参数。
+
+第二部分是控制器（controller）。它根据状态、参考信号和当前参数估计来产生输入：
+\begin{equation}
+  u
+  =
+  \kappa(\vect{x},r,\hat{\theta}),
+  \label{eq:adaptive-controller-general-form}
+\end{equation}
+其中 \(r\) 是参考信号（reference signal），\(\hat{\theta}\) 是参数估计。和固定控制器不同，式 \eqref{eq:adaptive-controller-general-form} 中的控制律会随着 \(\hat{\theta}\) 改变。
+
+第三部分是参数更新律（parameter update law），也叫自适应律（adaptive law）。它根据误差信号调整参数估计：
+\begin{equation}
+  \dot{\hat{\theta}}
+  =
+  \Gamma \Phi(\vect{x},r,e,\hat{\theta}),
+  \label{eq:adaptive-law-general-form}
+\end{equation}
+其中 \(e\) 是跟踪误差或调节误差，\(\Gamma>0\) 常被称为自适应增益（adaptation gain）。直观地说，\(\Gamma\) 决定参数估计对误差信息的反应强弱：\(\Gamma\) 越大，\(\hat{\theta}\) 通常更新得越快，但也可能更容易放大噪声和瞬态振荡；\(\Gamma\) 越小，更新更平缓，但适应未知参数的速度也会变慢。\(\Phi\) 表示用来更新参数的信号组合。此处只需要把 \(\Phi\) 理解为“由闭环信号组成的更新方向”；不同自适应控制方法的差别，很大程度上就体现在式 \eqref{eq:adaptive-law-general-form} 怎样设计。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+    \tikzset{
+      box/.style={
+        draw,
+        rounded corners=2mm,
+        minimum width=3.45cm,
+        minimum height=1.05cm,
+        align=center,
+        fill=gray!5
+      },
+      signal/.style={font=\small}
+    }
+
+    \node[box, fill=cyan!7] (controller) at (0,0)
+      {控制器\\\(u=\kappa(\vect{x},r,\hat{\theta})\)};
+    \node[box, fill=orange!8, minimum width=3.85cm] (plant) at (5.6,0)
+      {被控对象\\\(\dot{\vect{x}}=f(\vect{x},u,\theta_\star)\)};
+    \node[box, fill=green!8] (adapt) at (0,-2.85)
+      {参数更新律\\\(\dot{\hat{\theta}}=\Gamma\Phi(\cdot)\)};
+    \node (ref) at (-3.0,0) {\(r\)};
+
+    \coordinate (outpoint) at (8.15,0);
+    \coordinate (split) at (8.15,-1.75);
+    \coordinate (lower) at (8.15,-2.85);
+    \coordinate (fbentry) at (0.95,-0.72);
+    \coordinate (fbbend) at (0.95,-1.75);
+    \coordinate (thetafrom) at ($(adapt.north)+(-0.7,0)$);
+    \coordinate (thetato) at ($(controller.south)+(-0.7,0)$);
+
+    \draw[->, thick, shorten >=1.5pt] (ref) -- node[above, signal] {参考} (controller.west);
+    \draw[->, thick, shorten >=1.5pt] (controller.east) -- node[above, signal] {输入 \(u\)} (plant.west);
+    \draw[->, thick] (plant.east) -- (outpoint) node[right] {\(\vect{x}\)};
+
+    \draw[thick] (outpoint) -- (split);
+    \draw[->, thick]
+      (split) -- node[above, signal] {状态反馈} (fbbend) -- (fbentry);
+
+    \draw[thick] (split) -- (lower);
+    \draw[->, thick]
+      (lower) -- node[above, signal] {误差信息} (adapt.east);
+
+    \draw[->, thick]
+      (thetafrom) -- node[left, signal] {估计 \(\hat{\theta}\)} (thetato);
+  \end{tikzpicture}
+  \caption{自适应控制的基本闭环结构。}
+  \label{fig:basic-adaptive-control-loop}
+\end{figure}
+
+图 \ref{fig:basic-adaptive-control-loop} 中最重要的回路有两个。上面的回路是普通控制回路：控制器给系统输入，系统产生状态，状态再反馈给控制器。下面的回路是自适应回路：系统运行产生误差信息，参数更新律根据误差调整 \(\hat{\theta}\)，控制器再用新的 \(\hat{\theta}\) 产生新的输入。
+
+这也解释了为什么自适应控制比固定参数控制更难分析。固定参数控制器一旦设计好，闭环系统通常就是一个确定的微分方程。自适应控制中，控制器本身也在变化，参数估计 \(\hat{\theta}\) 变成了新的动态变量。因此，闭环系统不仅包含状态 \(\vect{x}\)，还包含参数估计误差
+\begin{equation}
+  \tilde{\theta}
+  =
+  \hat{\theta}-\theta_\star.
+  \label{eq:parameter-estimation-error}
+\end{equation}
+很多自适应控制证明都会围绕 \(\vect{x}\) 和 \(\tilde{\theta}\) 一起构造 Lyapunov 函数。这一点和第五章、第六章的思路是一致的：最终仍然要通过某个能量函数说明闭环信号不会发散，并进一步说明误差是否收敛。
+
+\section{自适应控制想解决什么问题}
+
+把上面的讨论合起来，自适应控制并不是简单地“估计参数”。如果只是估计参数，那更像系统辨识（system identification）。自适应控制关心的是：在参数还没有估计准的时候，系统能否保持稳定；在参数逐渐调整的时候，控制目标能否逐渐实现；在存在扰动和未建模动态时，闭环系统能否仍然保持可接受的行为。
+
+因此，一个自适应控制设计通常至少要回答三个问题。
+
+第一个问题是控制律怎么写。也就是式 \eqref{eq:adaptive-controller-general-form} 中的 \(\kappa\) 如何选择。它必须让参数估计值能够真正进入控制器，而不是只停留在计算上。
+
+第二个问题是参数更新律怎么写。也就是式 \eqref{eq:adaptive-law-general-form} 中的 \(\Phi\) 如何选择。更新律不能只是凭直觉调参数，它必须和闭环误差方程配合起来，使 Lyapunov 分析能够成立。
+
+第三个问题是能保证什么。自适应控制不一定总能保证参数估计收敛到真实参数。很多时候，它首先保证的是所有闭环信号有界（boundedness），然后保证跟踪误差或调节误差收敛。参数是否收敛，还需要额外条件，例如系统信号是否足够丰富。
+
+这三个问题构成了理解模型参考自适应控制（model reference adaptive control, MRAC）的入口。MRAC 的价值在于结构清楚：参考模型给出希望的闭环行为，误差方程描述真实系统和参考模型的差距，参数更新律通过 Lyapunov 函数被设计出来。掌握这一条主线之后，鲁棒自适应控制、投影算法、\(\sigma\)-修正和死区等改进也会更容易理解。

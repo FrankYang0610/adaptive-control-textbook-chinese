@@ -1,0 +1,288 @@
+
+\chapter{物理系统和控制模型}
+
+前面两章分别介绍了控制理论的发展脉络和基本数学工具。本章开始把这些工具放回真实系统中。控制理论关心的不是孤立的公式，而是一个对象如何运动、能量如何交换、输入如何改变系统。牛顿力学给出机械系统的运动规律，电磁学给出电路和电机等系统的基本规律。很多经典控制问题，本质上都是先把这些物理规律整理成微分方程，再观察这些方程里哪些量会随时间变化、哪些量可以由我们施加。
+
+本章的目标不是完整讲授理论物理，而是建立一种建模意识：先看清楚系统里有哪些核心变量，再看外部输入怎样改变这些变量，然后根据守恒定律、受力关系或元件关系写出系统方程。摆、倒摆和 RLC 电路都是控制理论中非常典型的例子。它们简单到可以手工推导，又足够丰富，能够展示非线性、稳定性、能量交换和反馈控制等核心概念。至于这些方程如何被正式命名、如何统一写成标准控制形式，后面再单独形式化。
+
+\section{牛顿力学}
+
+牛顿力学研究物体在力的作用下如何运动。在控制理论中，机械系统最常用的建模入口就是 Newton 的第二定律：力决定加速度。若一个质量为 $m$ 的物体在一条直线上运动，位置为 $q(t)$，速度为 $\dot q(t)$，加速度为 $\ddot q(t)$，合力为 $F(t)$，则
+\begin{equation}
+  m\ddot q(t)=F(t).
+  \label{eq:newton-second-law}
+\end{equation}
+式 \eqref{eq:newton-second-law} 看起来很简单，但它已经包含控制建模的基本结构。位置 $q$ 和速度 $\dot q$ 描述系统当前状态，外力 $F$ 可以来自环境，也可以来自控制器。控制器真正能做的事情，就是通过施加力、力矩、电压、电流等输入，改变系统的加速度或能量流向。
+
+在一维机械系统中，我们最关心的两个量通常是位置和速度。为了少写符号，可以把它们放在一个向量里：
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1\\x_2\end{bmatrix}
+  =\begin{bmatrix}q\\\dot q\end{bmatrix}.
+  \label{eq:mass-state-choice}
+\end{equation}
+于是
+\begin{equation}
+  \dot x_1=x_2.
+\end{equation}
+如果控制输入是外力 $u$，并且暂时忽略其他力，则
+\begin{equation}
+  \dot x_2=\frac{1}{m}u.
+\end{equation}
+因此，最简单的质量块系统可以写成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1\\
+    0 & 0
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\
+    \frac{1}{m}
+  \end{bmatrix}u.
+  \label{eq:free-mass-state-model}
+\end{equation}
+式 \eqref{eq:free-mass-state-model} 暂时不需要给正式名字。直观地看，它只是把“位置的变化率等于速度”和“速度的变化率由力决定”这两句话放在一起。上面一行矩阵负责把当前位置和速度带进去，后面一列矩阵说明外力 $u$ 只直接作用在加速度这一层。
+
+真实机械系统通常还会受到弹簧力和阻尼力。弹簧力常写作 $-kq$，其中 $k>0$ 是弹簧刚度；阻尼力常写作 $-b\dot q$，其中 $b>0$ 是阻尼系数。若外部控制力为 $u$，则质量--弹簧--阻尼系统满足
+\begin{equation}
+  m\ddot q+b\dot q+kq=u.
+  \label{eq:mass-spring-damper-second-order}
+\end{equation}
+仍然令 $x_1=q$，$x_2=\dot q$，可以得到
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1\\
+    -\frac{k}{m} & -\frac{b}{m}
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\
+    \frac{1}{m}
+  \end{bmatrix}u.
+  \label{eq:mass-spring-damper-state-model}
+\end{equation}
+式 \eqref{eq:mass-spring-damper-state-model} 是由式 \eqref{eq:mass-spring-damper-second-order} 按状态选择 \(x_1=q,x_2=\dot q\) 改写得到的，它已经很有控制味道。矩阵中的 $-k/m$ 描述位置偏离以后弹簧把物体拉回来的趋势，$-b/m$ 描述速度越大阻尼越强的趋势，输入项 $u/m$ 描述控制力对加速度的直接影响。先不要急着记形式名称，只要看懂每一项对应哪种物理作用。
+
+从能量角度看，机械系统通常有动能和势能。质量块的动能为
+\begin{equation}
+  T=\frac{1}{2}m\dot q^2,
+\end{equation}
+弹簧的势能为
+\begin{equation}
+  U=\frac{1}{2}kq^2.
+\end{equation}
+若没有阻尼和外部输入，系统能量会在动能和势能之间来回转换；若有阻尼，能量逐渐耗散；若有控制输入，控制器可以向系统注入能量，也可以把能量抽走。Lyapunov 方法之所以适合控制，就是因为很多 Lyapunov 函数本质上都可以理解为某种广义能量。
+
+牛顿力学模型在控制中常写成更一般的二阶形式：
+\begin{equation}
+  \mat{M}(\vect{q})\ddot{\vect{q}}
+  +\mat{C}(\vect{q},\dot{\vect{q}})\dot{\vect{q}}
+  +\vect{g}(\vect{q})
+  =\vect{u}.
+  \label{eq:general-mechanical-model}
+\end{equation}
+式 \eqref{eq:general-mechanical-model} 中，$\vect{q}$ 是广义坐标，$\mat{M}(\vect{q})$ 是惯性矩阵，$\mat{C}(\vect{q},\dot{\vect{q}})\dot{\vect{q}}$ 表示速度相关项，$\vect{g}(\vect{q})$ 表示重力项，$\vect{u}$ 是控制输入。机械臂、无人机、车辆、摆系统等都可以在某种程度上写成类似结构。自适应控制经常研究这类模型，因为质量、惯量、摩擦、负载等参数往往并不精确已知。
+
+\section{电磁学}
+
+电磁学研究电荷、电场、磁场以及它们之间的相互作用。在控制中，电磁学最常出现的地方是电路、电机、电磁执行器、传感器和功率电子系统。机械系统中常见的输入是力或力矩，而电磁系统中常见的输入是电压、电流或开关占空比。
+
+对普通电路建模时，最基础的规律是 Kirchhoff 电压定律和 Kirchhoff 电流定律。Kirchhoff 电压定律说明，在一个闭合回路中，各元件电压的代数和为零。Kirchhoff 电流定律说明，在一个节点处，流入电流和流出电流相等。这两个定律把电路连接结构变成代数方程。
+
+电路元件本身还需要元件关系。电阻满足 Ohm 定律：
+\begin{equation}
+  v_R=Ri,
+  \label{eq:ohm-law}
+\end{equation}
+其中 $R$ 是电阻，$i$ 是电流，$v_R$ 是电阻两端电压。电感满足
+\begin{equation}
+  v_L=L\frac{\dd i}{\dd t},
+  \label{eq:inductor-law}
+\end{equation}
+其中 $L$ 是电感。电容满足
+\begin{equation}
+  i_C=C\frac{\dd v_C}{\dd t},
+  \label{eq:capacitor-law}
+\end{equation}
+其中 $C$ 是电容，$v_C$ 是电容电压。
+
+这三类元件在控制中的角色很不同。电阻消耗能量，类似机械系统中的阻尼；电感储存磁场能量，类似机械系统中的质量；电容储存电场能量，类似机械系统中的弹簧。它们的能量分别可以理解为
+\begin{equation}
+  E_L=\frac{1}{2}Li^2,
+  \qquad
+  E_C=\frac{1}{2}Cv_C^2.
+  \label{eq:lc-energy}
+\end{equation}
+由式 \eqref{eq:lc-energy} 可见，电路控制问题也可以用能量语言理解。电感电流和电容电压常常是最值得追踪的变量，因为它们直接描述系统当前储存的能量。
+
+电磁学中另一个重要现象是机电耦合。电机就是把电能和机械能相互转换的装置。以直流电机为例，电枢电路可粗略写成
+\begin{equation}
+  L\dot i+Ri+K_e\omega=v,
+\end{equation}
+其中 $i$ 是电枢电流，$\omega$ 是转速，$v$ 是输入电压，$K_e\omega$ 是反电动势。机械端则可以写成
+\begin{equation}
+  J\dot\omega+B\omega=K_t i-\tau_L.
+\end{equation}
+其中 $J$ 是转动惯量，$B$ 是粘性摩擦系数，$K_t i$ 是电磁力矩，$\tau_L$ 是负载力矩。可以看到，电流影响力矩，速度又通过反电动势影响电路。很多机器人、伺服系统和车辆控制问题，都离不开这种电磁和机械之间的耦合。
+
+如果系统参数已知，电磁系统可以用经典反馈控制设计；如果电阻、电感、负载或电机常数不确定，就会自然进入自适应控制或鲁棒控制的范围。后面学习 adaptive control 时，一个反复出现的问题就是：当模型结构大致知道，但参数并不准确时，如何仍然保证系统稳定并让输出跟踪目标。
+
+\section{摆和倒摆}
+
+摆是控制理论中最经典的非线性机械系统之一。普通摆可以看作一个质量集中在末端的刚性杆，杆长为 $l$，质量为 $m$，重力加速度为 $g$。设摆角为 $\theta$，并约定 $\theta=0$ 表示摆自然垂下的位置。若没有外部力矩，也暂时忽略摩擦，则摆的运动方程为
+\begin{equation}
+  ml^2\ddot\theta+mgl\sin\theta=0.
+  \label{eq:pendulum-nonlinear-original}
+\end{equation}
+两边除以 $ml^2$，得到
+\begin{equation}
+  \ddot\theta+\frac{g}{l}\sin\theta=0.
+  \label{eq:pendulum-nonlinear}
+\end{equation}
+式 \eqref{eq:pendulum-nonlinear} 就是普通摆的非线性方程。它的非线性来自 $\sin\theta$。当角度很小时，可以用近似 $\sin\theta\approx\theta$，于是
+\begin{equation}
+  \ddot\theta+\frac{g}{l}\theta=0.
+  \label{eq:pendulum-small-angle}
+\end{equation}
+式 \eqref{eq:pendulum-small-angle} 是式 \eqref{eq:pendulum-nonlinear} 在小角度附近的线性近似，描述了小角度附近的简谐振动。
+
+如果存在阻尼和外部控制力矩 $u$，方程可以写成
+\begin{equation}
+  ml^2\ddot\theta+b\dot\theta+mgl\sin\theta=u.
+  \label{eq:damped-controlled-pendulum}
+\end{equation}
+我们把角度和角速度放在一起，记作
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1\\x_2\end{bmatrix}
+  =\begin{bmatrix}\theta\\\dot\theta\end{bmatrix},
+\end{equation}
+则
+\begin{equation}
+\begin{aligned}
+  \dot x_1 &= x_2,\\
+  \dot x_2 &= -\frac{b}{ml^2}x_2-\frac{g}{l}\sin x_1+\frac{1}{ml^2}u.
+\end{aligned}
+  \label{eq:pendulum-state-model}
+\end{equation}
+式 \eqref{eq:pendulum-state-model} 的意思很直接：角度的变化率就是角速度；角速度的变化率同时受到阻尼、重力和外部力矩影响。它不是线性的，因为右边包含 $\sin x_1$。从控制角度看，我们会把角度和角速度当作需要观察和调节的核心变量，而 $u$ 是可以施加的力矩。
+
+普通摆的自然下垂位置是稳定的。若从很小角度放手，它会在重力作用下往回摆；若存在阻尼，最终会停在下垂位置。倒摆则相反。倒摆的目标平衡点通常是杆竖直向上，这个位置在没有控制时是不稳定的。很小的扰动都会让杆倒下。因此，倒摆是研究反馈控制的经典例子：它清楚地展示了控制器如何不断根据偏差施加作用，把一个本来会倒下的系统扶住。
+
+最简单的倒摆可以看成普通摆的上方平衡点。若仍用 $\theta$ 表示相对竖直向上的小偏角，则在小角度附近，重力项会把偏差放大，而不是拉回去。忽略高阶小量以后，可以得到一个近似方程：
+\begin{equation}
+  \ddot\theta=\frac{g}{l}\theta+\frac{1}{ml^2}u.
+  \label{eq:inverted-pendulum-small-angle}
+\end{equation}
+如果仍然令 $x_1=\theta$，$x_2=\dot\theta$，也可以把它写成两个一阶方程合在一起的形式：
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & 1\\
+    \frac{g}{l} & 0
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\
+    \frac{1}{ml^2}
+  \end{bmatrix}u.
+  \label{eq:inverted-pendulum-state-model}
+\end{equation}
+式 \eqref{eq:inverted-pendulum-state-model} 里的 $g/l$ 前面是正号，这一点很关键。普通摆偏离下垂位置时，重力倾向于把它拉回来；倒摆偏离竖直向上位置时，重力反而会让偏差继续变大。所以如果不加控制，$\theta$ 和 $\dot\theta$ 往往会越跑越远。
+
+最朴素的控制想法是：杆往右偏，就给一个把它往左推回来的作用；杆已经往右倒得很快，就更早、更强地修正它。用公式粗略写，可以取
+\begin{equation}
+  u=-k_1\theta-k_2\dot\theta.
+\end{equation}
+这里 $k_1$ 对应角度偏差，$k_2$ 对应角速度偏差。这个公式先不用从矩阵角度理解，只要把它看成一个“看偏多少、倒多快，然后反方向施力”的规则。后面正式讲线性系统和反馈设计时，我们再说明怎样系统地选择 $k_1$ 和 $k_2$。
+
+更常见的倒摆模型是小车--倒摆系统。小车可以水平移动，摆杆铰接在小车上，控制输入是施加在小车上的水平力。这个系统比单摆更有代表性，因为控制输入并不直接作用在摆角上，而是通过小车运动间接影响摆杆。它体现了欠驱动系统的特点：系统自由度多于控制输入数量。很多机器人和飞行器都具有类似性质。
+
+倒摆之所以重要，不是因为现实中我们只想控制一根杆，而是因为它集中体现了几个控制难点：非线性、不稳定平衡点、状态耦合、输入受限和模型不确定性。对于自适应控制来说，如果摆长、质量或摩擦系数未知，就需要在线估计或在线补偿这些不确定参数，同时还要保证系统在控制作用下保持稳定。这正是后面学习 adaptive control 时会反复遇到的主题。
+
+\section{RLC 电路控制}
+
+RLC 电路由电阻 $R$、电感 $L$ 和电容 $C$ 构成，是电路系统中最经典的二阶动态系统。它和质量--弹簧--阻尼系统有非常强的类比关系：电感类似质量，电容类似弹簧，电阻类似阻尼。因此，RLC 电路既适合用来理解电磁系统，也适合用来理解不同物理系统之间的统一建模方法。
+
+以串联 RLC 电路为例，设输入电压为 $u(t)$，回路电流为 $i(t)$，电容电压为 $v_C(t)$。根据 Kirchhoff 电压定律，回路中有
+\begin{equation}
+  u=v_R+v_L+v_C.
+  \label{eq:rlc-kvl}
+\end{equation}
+代入元件关系
+\begin{equation}
+  v_R=Ri,
+  \qquad
+  v_L=L\dot i,
+\end{equation}
+得到
+\begin{equation}
+  L\dot i+Ri+v_C=u.
+  \label{eq:rlc-current-equation}
+\end{equation}
+另一方面，电容电流满足
+\begin{equation}
+  i=C\dot v_C.
+  \label{eq:rlc-capacitor-current}
+\end{equation}
+因此可以把电容电压和回路电流放在一起，记作
+\begin{equation}
+  \vect{x}=\begin{bmatrix}x_1\\x_2\end{bmatrix}
+  =\begin{bmatrix}v_C\\i\end{bmatrix}.
+\end{equation}
+于是
+\begin{equation}
+\begin{aligned}
+  \dot x_1 &= \frac{1}{C}x_2,\\
+  \dot x_2 &= -\frac{1}{L}x_1-\frac{R}{L}x_2+\frac{1}{L}u.
+\end{aligned}
+  \label{eq:rlc-state-equations}
+\end{equation}
+为了看清两个变量之间的耦合关系，也可以写成紧凑的矩阵形式：
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \begin{bmatrix}
+    0 & \frac{1}{C}\\
+    -\frac{1}{L} & -\frac{R}{L}
+  \end{bmatrix}\vect{x}
+  +
+  \begin{bmatrix}
+    0\\
+    \frac{1}{L}
+  \end{bmatrix}u.
+  \label{eq:rlc-state-model}
+\end{equation}
+如果输出选择为电容电压，则
+\begin{equation}
+  y=x_1=\begin{bmatrix}1&0\end{bmatrix}\vect{x}.
+  \label{eq:rlc-output-equation}
+\end{equation}
+式 \eqref{eq:rlc-state-model} 和式 \eqref{eq:rlc-output-equation} 的直观含义是：输入是外加电压，两个核心变量是电容电压和电感电流，输出可以选成我们希望观察或调节的电容电压。现在先把它当作一种紧凑记法，后面再把这类写法正式定义为标准控制模型。
+
+RLC 电路的能量为
+\begin{equation}
+  V=\frac{1}{2}Cv_C^2+\frac{1}{2}Li^2.
+  \label{eq:rlc-energy}
+\end{equation}
+其中第一项是电容储存的电场能量，第二项是电感储存的磁场能量。若没有输入，即 $u=0$，沿系统轨迹对 $V$ 求导，可得
+\begin{equation}
+\begin{aligned}
+  \dot V
+  &=Cv_C\dot v_C+Li\dot i\\
+  &=v_C i+i(-Ri-v_C)\\
+  &=-Ri^2\le0.
+\end{aligned}
+  \label{eq:rlc-energy-derivative}
+\end{equation}
+式 \eqref{eq:rlc-energy-derivative} 非常有控制味道。它说明电阻持续耗散能量，电感和电容之间交换能量，而总能量不会增加。若 $R>0$，系统振荡会逐渐衰减；若 $R=0$，理想 LC 电路中能量不会损失，会在电感和电容之间来回转换。
+
+控制 RLC 电路时，一个常见目标是让电容电压 $v_C$ 跟踪期望电压 $v_d$。简单地看，输入电压 $u$ 可以改变电感电流，电感电流再改变电容电压。也就是说，控制作用不是瞬间改变输出，而是通过系统动态逐步传递到输出。这正是动态系统控制和静态代数调节之间的区别。
+
+如果 $R$、$L$、$C$ 都精确已知，控制器就可以充分利用这些方程来调节电压和电流。如果这些参数不准确，例如电阻随温度变化、电感有饱和效应、电容存在老化误差，那么按固定参数设计出来的控制规律可能性能下降。自适应控制关心的就是这种情况：系统方程的结构大致知道，但参数存在不确定性。此时可以让控制器一边控制系统，一边根据误差信号调整参数估计。
+
+RLC 电路也提示我们一个重要思想：不同物理系统常常具有相同的数学结构。质量--弹簧--阻尼系统、普通摆的小角度模型和 RLC 电路都可以表现为二阶系统。控制理论的力量就在于，它不只属于某一个物理领域，而是抓住这些系统背后的共同数学形式。
