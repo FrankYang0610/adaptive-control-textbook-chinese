@@ -449,7 +449,16 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   \sigma_b=\mathrm{sgn}(b_\star),
   \label{eq:input-gain-sign}
 \end{equation}
-也就是输入增益 \(b_\star\) 的符号。选择自适应律
+其中 \(\mathrm{sgn}(\cdot)\) 是符号函数（sign function）。在这里因为 \(b_\star\ne 0\)，所以只需要用到
+\begin{equation}
+  \mathrm{sgn}(b_\star)
+  =
+  \begin{cases}
+    1, & b_\star>0,\\
+    -1, & b_\star<0.
+  \end{cases}
+\end{equation}
+然后选择自适应律
 \begin{equation}
   \dot{\hat{k}}_x
   =
@@ -461,19 +470,49 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   \label{eq:first-order-mrac-adaptive-laws}
 \end{equation}
 这两个公式看起来很短，但它们不是随便猜出来的。它们的作用是让 Lyapunov 导数中的参数误差交叉项刚好抵消。
-
-\begin{proofbox}
-对式 \eqref{eq:first-order-mrac-lyapunov-function} 求导，得到
+具体来说，把式 \eqref{eq:first-order-mrac-adaptive-laws} 代入 Lyapunov 导数后，可以得到
 \begin{equation}
   \dot V
   =
+  -a_m e^2
+  \le 0.
+\end{equation}
+
+\begin{proofbox}
+对式 \eqref{eq:first-order-mrac-lyapunov-function} 求导，得到
+\begin{align}
+  \dot V
+  &=
+  \frac{\dd}{\dd t}
+  \left(
+  \frac{1}{2}e^2
+  +
+  \frac{\abs{b_\star}}{2\gamma_x}\tilde{k}_x^2
+  +
+  \frac{\abs{b_\star}}{2\gamma_r}\tilde{k}_r^2
+  \right) \notag\\
+  &=
+  e\dot e
+  +
+  \frac{\abs{b_\star}}{2\gamma_x}\,2\tilde{k}_x\dot{\tilde{k}}_x
+  +
+  \frac{\abs{b_\star}}{2\gamma_r}\,2\tilde{k}_r\dot{\tilde{k}}_r \notag\\
+  &=
+  e\dot e
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\tilde{k}}_x
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\tilde{k}}_r \notag\\
+  &=
   e\dot e
   +
   \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\hat{k}}_x
   +
   \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r.
-\end{equation}
-代入误差方程 \eqref{eq:first-order-mrac-error-dynamics}，有
+\end{align}
+最后一行使用了 \(\dot{\tilde{k}}_x=\dot{\hat{k}}_x\) 和 \(\dot{\tilde{k}}_r=\dot{\hat{k}}_r\)。
+
+代入误差方程 \eqref{eq:first-order-mrac-error-dynamics}，并逐项展开，有
 \begin{align}
   \dot V
   &=
@@ -490,6 +529,16 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   +
   \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r \notag\\
   &=
+  -a_m e\cdot e
+  +
+  b_\star \tilde{k}_x e x
+  +
+  b_\star \tilde{k}_r e r
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x\dot{\hat{k}}_x
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r \notag\\
+  &=
   -a_m e^2
   +
   b_\star \tilde{k}_x e x
@@ -501,7 +550,7 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r\dot{\hat{k}}_r.
   \label{eq:first-order-mrac-vdot-before-cancel}
 \end{align}
-由于 \(b_\star=\abs{b_\star}\sigma_b\)，把自适应律 \eqref{eq:first-order-mrac-adaptive-laws} 代入式 \eqref{eq:first-order-mrac-vdot-before-cancel} 后，得到
+由于 \(b_\star=\abs{b_\star}\sigma_b\)，把自适应律 \eqref{eq:first-order-mrac-adaptive-laws} 代入式 \eqref{eq:first-order-mrac-vdot-before-cancel} 后，先得到
 \begin{align}
   \dot V
   &=
@@ -509,12 +558,39 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   +
   \abs{b_\star}\sigma_b \tilde{k}_x e x
   +
-  \abs{b_\star}\sigma_b \tilde{k}_r e r \notag\\
+  \abs{b_\star}\sigma_b \tilde{k}_r e r
+  +
+  \frac{\abs{b_\star}}{\gamma_x}\tilde{k}_x
+  \left(-\gamma_x\sigma_b e x\right) \notag\\
   &\quad
+  +
+  \frac{\abs{b_\star}}{\gamma_r}\tilde{k}_r
+  \left(-\gamma_r\sigma_b e r\right) \notag\\
+  &=
+  -a_m e^2
+  +
+  \abs{b_\star}\sigma_b \tilde{k}_x e x
+  +
+  \abs{b_\star}\sigma_b \tilde{k}_r e r
   -
   \abs{b_\star}\sigma_b \tilde{k}_x e x
   -
   \abs{b_\star}\sigma_b \tilde{k}_r e r \notag\\
+  &=
+  -a_m e^2
+  +
+  \left(
+  \abs{b_\star}\sigma_b \tilde{k}_x e x
+  -
+  \abs{b_\star}\sigma_b \tilde{k}_x e x
+  \right) \notag\\
+  &\quad
+  +
+  \left(
+  \abs{b_\star}\sigma_b \tilde{k}_r e r
+  -
+  \abs{b_\star}\sigma_b \tilde{k}_r e r
+  \right) \notag\\
   &=
   -a_m e^2
   \le 0.
@@ -537,6 +613,41 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
   \lim_{t\to\infty}e(t)=0.
   \label{eq:first-order-mrac-error-convergence}
 \end{equation}
+
+\begin{proofbox}
+下面说明式 \eqref{eq:first-order-mrac-error-square-integrable} 为什么成立。由式 \eqref{eq:first-order-mrac-vdot-final} 有
+\[
+  \dot V(t)=-a_m e^2(t).
+\]
+对任意 \(T>0\)，两边从 \(0\) 到 \(T\) 积分，得到
+\begin{align}
+  \int_0^T \dot V(t)\,\dd t
+  &=
+  -a_m\int_0^T e^2(t)\,\dd t.
+\end{align}
+由牛顿-莱布尼茨公式，
+\[
+  \int_0^T \dot V(t)\,\dd t
+  =
+  V(T)-V(0).
+\]
+因此
+\begin{align}
+  V(T)-V(0)
+  &=
+  -a_m\int_0^T e^2(t)\,\dd t, \notag\\
+  a_m\int_0^T e^2(t)\,\dd t
+  &=
+  V(0)-V(T).
+\end{align}
+又因为 \(V(T)\ge 0\)，所以
+\[
+  a_m\int_0^T e^2(t)\,\dd t
+  \le
+  V(0).
+\]
+两边除以 \(a_m>0\)，再令 \(T\to\infty\)，得到式 \eqref{eq:first-order-mrac-error-square-integrable}。
+\end{proofbox}
 
 这就是一阶 MRAC 最典型的结论：跟踪误差收敛，闭环信号有界。它已经展示了自适应控制和普通稳定性分析的差别。普通控制里，控制器参数是固定的；这里，参数在运行中变化，但 Lyapunov 函数把误差和参数误差放在一起分析，从而仍然能得到稳定性结论。
 
