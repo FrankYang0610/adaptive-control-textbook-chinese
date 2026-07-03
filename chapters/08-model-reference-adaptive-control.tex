@@ -109,7 +109,7 @@ MRAC 的核心想法很直观：先在纸面上规定一个理想闭环系统，
         align=center,
         fill=gray!5
       },
-      signal/.style={font=\small}
+      signal/.style={font=\small, fill=white, inner sep=1pt}
     }
 
     \node (r) at (-3.0,0) {\(r\)};
@@ -170,48 +170,57 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
         align=center,
         fill=gray!5
       },
-      signal/.style={font=\small}
+      signal/.style={font=\small, fill=white, inner sep=1pt}
     }
 
-    \node (r) at (-4.1,0) {\(\vect{r}\)};
-    \node[box, fill=cyan!7] (controller) at (0,0)
+    \node (r) at (-4.2,0) {\(\vect{r}\)};
+    \node[box, fill=cyan!7] (controller) at (-0.35,0)
       {自适应控制器\\\(u=\kappa(\vect{x},\vect{r},\hat{\theta})\)};
-    \node[box, fill=orange!8] (plant) at (5.0,0)
+    \node[box, fill=orange!8] (plant) at (4.95,0)
       {真实系统\\\(\dot{\vect{x}}=f(\vect{x},u,\theta_\star)\)};
-    \node[box, fill=cyan!7] (model) at (0,2.35)
+    \node[box, fill=cyan!7] (model) at (-0.35,2.45)
       {参考模型\\\(\dot{\vect{x}}_m=\mat{A}_m\vect{x}_m+\mat{B}_m\vect{r}\)};
-    \node[box, fill=green!8] (adapt) at (0,-2.55)
+    \node[box, fill=green!8] (adapt) at (-0.35,-2.75)
       {自适应律\\\(\dot{\hat{\theta}}=\Gamma\Phi(\cdot)\)};
-    \node[box, fill=yellow!8, minimum width=2.55cm] (error) at (7.65,1.55)
+    \node[box, fill=yellow!8, minimum width=2.65cm] (error) at (9.05,2.45)
       {误差计算\\\(\vect{e}=\vect{x}-\vect{x}_m\)};
 
     \coordinate (rbranch) at (-3.25,0);
-    \coordinate (xout) at (7.0,0);
-    \coordinate (fbline) at (7.0,-1.35);
-    \coordinate (fbbend) at (1.05,-1.35);
-    \coordinate (fbentry) at (1.05,-0.62);
-    \coordinate (xerrin) at ($(error.south)+(0.45,0)$);
-    \coordinate (eout) at ($(error.south)+(-0.45,0)$);
-    \coordinate (errdown) at (7.2,-2.33);
-    \coordinate (rundown) at (7.0,-2.77);
-    \coordinate (adaptErr) at ($(adapt.east)+(0,0.22)$);
-    \coordinate (adaptRun) at ($(adapt.east)+(0,-0.22)$);
+    \coordinate (xmerrin) at (error.west);
+    \coordinate (xalign) at ($(error.west)!0.333!(error.east)$);
+    \coordinate (xerrin) at (xalign |- error.south);
+    \coordinate (xnodebase) at (0,0);
+    \coordinate (fblinebase) at (0,-1.55);
+    \coordinate (runbendbase) at (0,-2.53);
+    \node (xnode) at (xalign |- xnodebase) {\(\vect{x}\)};
+    \coordinate (fbline) at (xalign |- fblinebase);
+    \coordinate (runbend) at (xalign |- runbendbase);
+    \coordinate (xmdrop) at (7.55,2.45);
+    \coordinate (xmlevel) at (7.55,1.77);
+    \coordinate (fbentry) at ($(controller.south)+(0.75,-0.4pt)$);
+    \coordinate (fbbend) at (fbentry |- fbline);
+    \coordinate (eout) at ($(error.south)+(0.45,0)$);
+    \coordinate (adaptRun) at ($(adapt.east)+(0,0.22)$);
+    \coordinate (adaptErr) at ($(adapt.east)+(0,-0.28)$);
+    \coordinate (rundown) at (3.0,-2.53);
+    \coordinate (errleft) at (3.0,0);
+    \coordinate (errbend) at (eout |- adaptErr);
+    \coordinate (errdown) at (errleft |- adaptErr);
 
     \draw[thick] (r) -- (rbranch);
     \draw[->, thick] (rbranch) -- node[above, signal] {参考输入} (controller.west);
     \draw[->, thick] (rbranch) |- node[pos=0.72, above, signal] {同一参考输入} (model.west);
     \draw[->, thick] (controller.east) -- node[above, signal] {控制输入 \(u\)} (plant.west);
-    \draw[->, thick] (plant.east) -- (xout) node[right] {\(\vect{x}\)};
+    \draw[->, thick] (plant.east) -- (xnode.west);
 
-    \draw[->, thick] (model.east) -| node[pos=0.25, above, signal] {参考状态 \(\vect{x}_m\)} (error.north);
-    \draw[->, thick] (xout) -| node[pos=0.72, right, signal] {真实状态} (xerrin);
-    \draw[thick] (eout) -- (errdown);
-    \draw[->, thick] (errdown) -- node[above, signal] {误差信息} (adaptErr);
+    \draw[->, thick] (model.east) -- node[above, signal] {参考状态 \(\vect{x}_m\)} (xmerrin);
+    \draw[->, thick] (xnode.north) -- (xerrin);
 
-    \draw[thick] (xout) -- (fbline);
-    \draw[->, thick] (fbline) -- node[above, signal] {状态反馈} (fbbend) -- (fbentry);
-    \draw[thick] (fbline) -- (rundown);
-    \draw[->, thick] (rundown) -- node[below, signal] {运行信号} (adaptRun);
+    \draw[thick] (xnode) -- (runbend);
+    \draw[->, thick] (fbline) -- node[above, signal] {状态反馈} (fbbend) |- (fbentry);
+    \draw[->, thick] (runbend) -- node[above, signal] {运行信号} (rundown) -- (adaptRun);
+    \draw[thick] (eout) -- (errbend) -- (errdown);
+    \draw[->, thick] (errdown) -- node[below, signal] {误差信息} (adaptErr);
     \draw[->, thick] ($(adapt.north)+(-0.75,0)$) -- node[left, signal] {参数估计} ($(controller.south)+(-0.75,0)$);
   \end{tikzpicture}
   \caption{MRAC 的基本闭环结构。}
@@ -303,29 +312,91 @@ MRAC 中的控制器通常含有可调参数。把这些参数记为 \(\hat{\the
 \begin{equation}
   \dot e=\dot x-\dot x_m.
 \end{equation}
-根据式 \eqref{eq:first-order-mrac-plant} 和式 \eqref{eq:first-order-mrac-adaptive-control}，
+根据式 \eqref{eq:first-order-mrac-plant} 和式 \eqref{eq:first-order-mrac-adaptive-control}，先把控制律代入真实系统：
 \begin{align}
   \dot x
   &=
   a_\star x+b_\star(\hat{k}_x x+\hat{k}_r r) \notag\\
   &=
+  a_\star x+b_\star\hat{k}_x x+b_\star\hat{k}_r r \notag\\
+  &=
+  a_\star x
+  +
+  b_\star(k_x^\star+\tilde{k}_x)x
+  +
+  b_\star(k_r^\star+\tilde{k}_r)r \notag\\
+  &=
+  a_\star x
+  +
+  b_\star k_x^\star x
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star k_r^\star r
+  +
+  b_\star \tilde{k}_r r \notag\\
+  &=
   (a_\star+b_\star k_x^\star)x+b_\star k_r^\star r
   +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r.
 \end{align}
-再由匹配条件 \eqref{eq:first-order-mrac-matching-condition} 得
-\begin{equation}
+这里第三行使用了参数误差定义 \eqref{eq:first-order-mrac-parameter-errors}，即
+\[
+  \hat{k}_x=k_x^\star+\tilde{k}_x,
+  \qquad
+  \hat{k}_r=k_r^\star+\tilde{k}_r.
+\]
+
+再由匹配条件 \eqref{eq:first-order-mrac-matching-condition}，
+\[
+  a_\star+b_\star k_x^\star=-a_m,
+  \qquad
+  b_\star k_r^\star=b_m,
+\]
+所以
+\begin{align}
   \dot x
-  =
+  &=
+  (a_\star+b_\star k_x^\star)x+b_\star k_r^\star r
+  +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r \notag\\
+  &=
+  (-a_m)x+b_m r
+  +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r \notag\\
+  &=
   -a_m x+b_m r
   +b_\star \tilde{k}_x x+b_\star \tilde{k}_r r.
-\end{equation}
+\end{align}
 而参考模型满足
 \begin{equation}
   \dot{x}_m=-a_m x_m+b_m r.
 \end{equation}
-两式相减，得到
+两式相减时，把 \(\dot x\) 和 \(\dot x_m\) 都写出来：
 \begin{align}
   \dot e
+  &=
+  \dot x-\dot x_m \notag\\
+  &=
+  \left(
+  -a_m x+b_m r
+  +b_\star \tilde{k}_x x
+  +b_\star \tilde{k}_r r
+  \right)
+  -
+  \left(
+  -a_m x_m+b_m r
+  \right) \notag\\
+  &=
+  -a_m x+b_m r
+  +b_\star \tilde{k}_x x
+  +b_\star \tilde{k}_r r
+  +a_m x_m-b_m r \notag\\
+  &=
+  -a_m x+a_m x_m
+  +
+  (b_m r-b_m r)
+  +
+  b_\star \tilde{k}_x x
+  +
+  b_\star \tilde{k}_r r \notag\\
   &=
   -a_m(x-x_m)
   +
