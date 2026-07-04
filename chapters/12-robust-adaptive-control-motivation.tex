@@ -226,6 +226,290 @@
 
 这也是为什么鲁棒自适应律往往要给参数更新加阻尼、加投影、加死区。它们的共同目的不是让参数估计更自由，而是让参数估计更克制。
 
+\section{Rohrs 反例说明理想稳定不等于鲁棒稳定}
+
+前面一直在说：标准 MRAC 的 Lyapunov 推导本身没有错，问题在于它依赖的模型太干净。Rohrs、Valavani、Athans 和 Stein 提出的经典反例，正是为了把这个问题讲清楚 \cite{rohrs1982robustness}。这个反例的意义不是提出一个新的控制器，而是指出一个很不舒服的事实：一个在理想模型下可以证明稳定的自适应控制算法，放到带有未建模动态的真实系统上，可能会变得不稳定。
+
+为了看清楚这个问题，先写一个最小的标量版本。它不是从零开始的新模型，而是第八章一阶 MRAC 例子的简化版本。第八章中，一阶参考模型写成式 \eqref{eq:first-order-reference-model} 或式 \eqref{eq:first-order-mrac-reference-model}：
+\[
+  \dot x_m=-a_m x_m+b_m r,
+  \qquad
+  a_m>0.
+\]
+这里为了让符号更短，取 \(b_m=1\)，并把第八章中的 \(-a_m\) 重新记成这里的 \(a_m\)。因此这里会写
+\[
+  \dot x_m=a_m x_m+r,
+  \qquad
+  a_m<0.
+\]
+这两个写法表达的是同一件事：参考模型本身稳定。第八章的误差定义是式 \eqref{eq:first-order-mrac-error}，即 \(e=x-x_m\)；这里真实对象的状态记作 \(x_p\)，所以相应写成 \(e=x_p-x_m\)。第八章的自适应控制律是式 \eqref{eq:first-order-mrac-adaptive-control}，即用可调参数乘以状态和参考输入；这里为了只暴露 Rohrs 反例的核心，把参考输入通道固定成 1，只留下一个可调参数 \(\hat\theta\) 乘以 \(x_p\)。
+
+在这个简化版本里，名义设计时，我们以为真实对象是一阶系统
+\begin{equation}
+  \dot x_p
+  =
+  a_p x_p+u,
+  \label{eq:rohrs-nominal-plant}
+\end{equation}
+其中 \(a_p\) 未知。参考模型取为
+\begin{equation}
+  \dot x_m
+  =
+  a_m x_m+r,
+  \qquad
+  a_m<0.
+  \label{eq:rohrs-reference-model}
+\end{equation}
+控制律沿用第八章式 \eqref{eq:first-order-mrac-adaptive-control} 的思想：用在线更新的参数乘以系统状态，再加上参考输入。第八章里有两个可调参数 \(\hat k_x\) 和 \(\hat k_r\)；这里为了只看 Rohrs 反例的核心，把参考输入通道固定成 1，只保留状态通道的一个估计参数 \(\hat\theta\)。自适应律则对应第八章式 \eqref{eq:first-order-mrac-adaptive-laws} 中的状态通道更新律；这里先假设输入方向为正，所以不再写 \(\sigma_b\)。于是取最基本的形式：
+\begin{equation}
+  u
+  =
+  \hat\theta x_p+r,
+  \qquad
+  \dot{\hat\theta}
+  =
+  -\gamma e x_p,
+  \qquad
+  e=x_p-x_m,
+  \qquad
+  \gamma>0.
+  \label{eq:rohrs-standard-adaptive-law}
+\end{equation}
+如果式 \eqref{eq:rohrs-nominal-plant} 真的是完整模型，那么取
+\begin{equation}
+  \theta^\star
+  =
+  a_m-a_p,
+  \qquad
+  \tilde\theta
+  =
+  \hat\theta-\theta^\star,
+  \label{eq:rohrs-ideal-parameter}
+\end{equation}
+就可以得到干净的误差方程。下面先把这一步完整写出来。
+
+\begin{proofbox}
+由 \(e=x_p-x_m\)，有
+\begin{align}
+  \dot e
+  &=
+  \dot x_p-\dot x_m.
+  \label{eq:rohrs-error-derivative-start}
+\end{align}
+把名义对象 \eqref{eq:rohrs-nominal-plant}、参考模型 \eqref{eq:rohrs-reference-model} 和控制律 \eqref{eq:rohrs-standard-adaptive-law} 代入，得到
+\begin{align}
+  \dot e
+  &=
+  (a_p x_p+u)
+  -
+  (a_m x_m+r)
+  \notag\\
+  &=
+  a_p x_p+\hat\theta x_p+r-a_m x_m-r
+  \notag\\
+  &=
+  (a_p+\hat\theta)x_p-a_m x_m.
+  \label{eq:rohrs-nominal-error-raw}
+\end{align}
+由式 \eqref{eq:rohrs-ideal-parameter} 可知
+\[
+  \hat\theta
+  =
+  \theta^\star+\tilde\theta
+  =
+  a_m-a_p+\tilde\theta.
+\]
+因此
+\begin{align}
+  a_p+\hat\theta
+  &=
+  a_p+(a_m-a_p+\tilde\theta)
+  \notag\\
+  &=
+  a_m+\tilde\theta.
+  \label{eq:rohrs-ap-theta-combine}
+\end{align}
+把式 \eqref{eq:rohrs-ap-theta-combine} 代入式 \eqref{eq:rohrs-nominal-error-raw}，得到
+\begin{align}
+  \dot e
+  &=
+  (a_m+\tilde\theta)x_p-a_m x_m
+  \notag\\
+  &=
+  a_m x_p-a_m x_m+\tilde\theta x_p
+  \notag\\
+  &=
+  a_m(x_p-x_m)+\tilde\theta x_p
+  \notag\\
+  &=
+  a_m e+\tilde\theta x_p.
+  \label{eq:rohrs-nominal-error-equation}
+\end{align}
+这就是标准 MRAC 最喜欢的结构：未知项只以 \(\tilde\theta x_p\) 的形式出现。
+\end{proofbox}
+
+现在取 Lyapunov 函数候选
+\begin{equation}
+  V
+  =
+  \frac{1}{2}e^2
+  +
+  \frac{1}{2\gamma}\tilde\theta^2.
+  \label{eq:rohrs-nominal-lyapunov}
+\end{equation}
+因为 \(\theta^\star\) 是常数，所以 \(\dot{\tilde\theta}=\dot{\hat\theta}\)。于是
+\begin{align}
+  \dot V
+  &=
+  e\dot e
+  +
+  \frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}
+  \notag\\
+  &=
+  e(a_m e+\tilde\theta x_p)
+  +
+  \frac{1}{\gamma}\tilde\theta(-\gamma e x_p)
+  \notag\\
+  &=
+  a_m e^2+\tilde\theta e x_p-\tilde\theta e x_p
+  \notag\\
+  &=
+  a_m e^2
+  \le 0.
+  \label{eq:rohrs-nominal-vdot}
+\end{align}
+这就是理想证明成立的原因：自适应律 \(\dot{\hat\theta}=-\gamma e x_p\) 刚好抵消了误差方程里的 \(\tilde\theta x_p\) 交叉项。
+
+Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 改成“名义一阶对象加一个输入端未建模动态”。也就是说，控制器给出的 \(u\) 并不直接等于进入一阶对象的真实输入；真实输入多了一个由未建模动态产生的项 \(\eta\)：
+\begin{equation}
+  \dot x_p
+  =
+  a_p x_p+u+\eta.
+  \label{eq:rohrs-actual-plant}
+\end{equation}
+这个 \(\eta\) 不是任意写出来的扰动，而是由一个稳定但没有放进控制器设计里的动态系统产生：
+\begin{equation}
+  \dot{\vect x}_\eta
+  =
+  \mat A_\eta\vect x_\eta+\vect b_\eta u,
+  \qquad
+  \eta
+  =
+  \vect c_\eta\transpose\vect x_\eta,
+  \qquad
+  \mat A_\eta\ \text{Hurwitz}.
+  \label{eq:rohrs-unmodeled-dynamics}
+\end{equation}
+注意这里的 \(\mat A_\eta\) 是 Hurwitz，所以未建模动态本身是稳定的。如果单独看式 \eqref{eq:rohrs-unmodeled-dynamics}，它不像一个会自己发散的系统。真正危险的是：它没有出现在控制器设计里，却会被控制输入 \(u\) 激发，然后又通过 \(\eta\) 回到 \(x_p\) 的方程里。
+
+\begin{proofbox}
+现在重新推导误差方程。仍然从
+\[
+  \dot e=\dot x_p-\dot x_m
+\]
+开始。把真实对象 \eqref{eq:rohrs-actual-plant}、参考模型 \eqref{eq:rohrs-reference-model} 和控制律 \eqref{eq:rohrs-standard-adaptive-law} 代入：
+\begin{align}
+  \dot e
+  &=
+  (a_p x_p+u+\eta)
+  -
+  (a_m x_m+r)
+  \notag\\
+  &=
+  a_p x_p+\hat\theta x_p+r+\eta-a_m x_m-r
+  \notag\\
+  &=
+  (a_p+\hat\theta)x_p-a_m x_m+\eta.
+  \label{eq:rohrs-actual-error-raw}
+\end{align}
+由式 \eqref{eq:rohrs-ap-theta-combine}，有
+\[
+  a_p+\hat\theta=a_m+\tilde\theta.
+\]
+所以
+\begin{align}
+  \dot e
+  &=
+  (a_m+\tilde\theta)x_p-a_m x_m+\eta
+  \notag\\
+  &=
+  a_m(x_p-x_m)+\tilde\theta x_p+\eta
+  \notag\\
+  &=
+  a_m e+\tilde\theta x_p+\eta.
+  \label{eq:rohrs-actual-error-equation}
+\end{align}
+和名义误差方程 \eqref{eq:rohrs-nominal-error-equation} 相比，唯一多出来的就是 \(\eta\)。但这个多出来的项正好不是参数误差项，标准自适应律没有办法把它代数抵消掉。
+\end{proofbox}
+
+继续使用同一个 Lyapunov 函数 \eqref{eq:rohrs-nominal-lyapunov}，并且仍然使用标准自适应律 \eqref{eq:rohrs-standard-adaptive-law}，则
+\begin{align}
+  \dot V
+  &=
+  e\dot e
+  +
+  \frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}
+  \notag\\
+  &=
+  e(a_m e+\tilde\theta x_p+\eta)
+  +
+  \frac{1}{\gamma}\tilde\theta(-\gamma e x_p)
+  \notag\\
+  &=
+  a_m e^2+\tilde\theta e x_p+e\eta-\tilde\theta e x_p
+  \notag\\
+  &=
+  a_m e^2+e\eta.
+  \label{eq:rohrs-actual-vdot}
+\end{align}
+到这里，问题已经数学化地暴露出来了。因为 \(a_m<0\)，第一项 \(a_m e^2\) 是我们想要的负项；但第二项 \(e\eta\) 没有固定符号。若某些时刻 \(e\eta>0\)，它会把 \(\dot V\) 往上推。若这个正项长期抵消掉负项，原来的结论 \(\dot V\le 0\) 就不再成立。
+
+更关键的是，\(\eta\) 不是外部给定的小信号，而是由控制输入 \(u\) 经过式 \eqref{eq:rohrs-unmodeled-dynamics} 产生的。把控制律 \eqref{eq:rohrs-standard-adaptive-law} 代入未建模动态，可以直接在时域看到这一点：
+\begin{align}
+  \dot{\vect x}_\eta
+  &=
+  \mat A_\eta\vect x_\eta+\vect b_\eta u
+  \notag\\
+  &=
+  \mat A_\eta\vect x_\eta
+  +
+  \vect b_\eta(\hat\theta x_p+r),
+  \notag\\
+  \eta
+  &=
+  \vect c_\eta\transpose\vect x_\eta.
+  \label{eq:rohrs-unmodeled-time-domain-feedback}
+\end{align}
+也就是说，\(\hat\theta\) 会影响 \(u\)，\(u\) 会影响 \(\vect x_\eta\)，\(\vect x_\eta\) 会产生 \(\eta\)，而 \(\eta\) 又会进入误差方程 \eqref{eq:rohrs-actual-error-equation}。于是形成了一个额外闭环：
+\[
+  \hat\theta
+  \longrightarrow
+  u
+  \longrightarrow
+  \eta
+  \longrightarrow
+  e
+  \longrightarrow
+  \dot{\hat\theta}.
+\]
+标准 Lyapunov 推导只处理了
+\[
+  \tilde\theta x_p
+  \quad\text{和}\quad
+  \dot{\hat\theta}=-\gamma e x_p
+\]
+之间的抵消，却没有处理这条经过 \(\vect x_\eta\) 的额外闭环。Rohrs 反例的冲击就在这里：即使式 \eqref{eq:rohrs-unmodeled-dynamics} 本身是稳定的，甚至可以被看成一个“小”的未建模动态，它在自适应闭环中仍然可能让参数漂移、激发振荡，最终导致闭环不稳定。
+
+\begin{examplebox}[title=这个反例到底反了什么]
+Rohrs 反例不是在说“有未建模动态就一定不稳定”。它反驳的是一个更天真的想法：既然名义系统有 Lyapunov 证明，而且未建模动态本身稳定又很小，那么闭环应该自动没事。上面的推导说明，问题不在 \(\eta\) 单独有多大，而在于 \(\eta\) 出现在
+\[
+  \dot V=a_m e^2+e\eta
+\]
+里，并且 \(\eta\) 又由 \(u=\hat\theta x_p+r\) 生成。自适应律会不断改变 \(\hat\theta\)，这会改变 \(u\)，进而改变未建模动态的输出 \(\eta\)。所以“小动态”通过自适应回路被反复喂回系统，可能变成大问题。
+\end{examplebox}
+
+从这个角度看，鲁棒自适应控制不是可有可无的修饰，而是对 Rohrs 反例这类问题的回应。加入 \(\sigma\)-修改、投影、死区或归一化，并不是为了让公式更复杂，而是为了避免自适应律对所有误差信号都无条件相信。真实系统里有些误差确实来自参数不准，有些误差却来自噪声、扰动和未建模动态。鲁棒修改要做的，就是让参数更新在这些不干净信号面前不要一路跑到底。
+
 \section{鲁棒修改的直觉}
 
 鲁棒自适应控制里有几种很常见的修改方式。这里先讲直觉，不急着证明最终定理。
