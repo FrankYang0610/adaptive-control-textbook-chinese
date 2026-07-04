@@ -1,0 +1,585 @@
+\chapter{输入矩阵未知时的 MRAC 推导}
+
+第九章把一阶 MRAC 推广到了多维系统，但那里先假设输入矩阵 \(\mat{B}\) 已知。这个假设不是说真实问题里输入矩阵一定已知，而是为了先把多维 MRAC 的基本代数结构讲清楚。现在可以回到第八章留下的问题：一阶系统里输入增益写成 \(b_\star\)，表示它是真实系统的一部分，通常并不知道；那么多维系统里，如果输入矩阵也不知道，应该怎样处理？
+
+答案不是简单地把第九章里的 \(\mat{B}\) 全部换成一个完全未知的 \(\mat{B}_\star\)。如果输入矩阵任意未知，控制器甚至不知道输入从哪些方向进入系统，也就不知道往哪里施加控制会产生什么效果。标准 MRAC 通常不会在这种完全无结构的条件下工作。更常见的做法是保留一部分输入方向信息，同时把输入增益的不确定性放进待处理的未知参数里。
+
+\section{从已知 \texorpdfstring{\(\mat{B}\)}{B} 到未知 \texorpdfstring{\(\mat{B}_\star\)}{B*}}
+
+先把真实系统写成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_\star\vect{u},
+  \qquad
+  \vect{x}\in\R^n,\quad
+  \vect{u}\in\R^m.
+  \label{eq:unknown-b-plant-raw}
+\end{equation}
+这里 \(\mat{A}_\star\) 未知，\(\mat{B}_\star\) 也未知。若 \(\mat{B}_\star\) 完全没有结构，问题就太宽了。比如一个输入到底是推着系统往正方向走，还是往反方向走；是作用在第一个状态通道，还是作用在另一个耦合方向上；这些信息如果完全不知道，就很难直接设计一个有 Lyapunov 保证的自适应律。
+
+因此，一个常见的折中写法是
+\begin{equation}
+  \mat{B}_\star
+  =
+  \mat{B}_0\mat{\Lambda},
+  \label{eq:unknown-b-factorization}
+\end{equation}
+于是系统变成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\vect{u}.
+  \label{eq:unknown-b-plant}
+\end{equation}
+这里 \(\mat{B}_0\in\R^{n\times m}\) 是已知矩阵，表示输入方向；\(\mat{\Lambda}\in\R^{m\times m}\) 是未知矩阵，表示每个输入方向上的真实增益。直观地说，\(\mat{B}_0\) 告诉我们“力大概往哪里施加”，\(\mat{\Lambda}\) 告诉我们“每个方向上的实际力度是多少”。
+
+这一写法和第八章的一阶模型是一致的。一阶时可以取
+\[
+  \mat{B}_0=1,\qquad
+  \mat{\Lambda}=b_\star,
+\]
+于是 \(\mat{B}_0\mat{\Lambda}u=b_\star u\)。所以本章不是引入一个全新的问题，而是在解释第八章的未知输入增益怎样进入多维系统。
+
+\section{输入增益未知时需要知道什么}
+
+一般来说，\(\mat{\Lambda}\) 可以是一个带耦合的矩阵。比如 \(u_1\) 不只影响第一个输入方向，也会通过非对角元素影响第二个输入方向；\(u_2\) 也可能反过来影响第一个方向。这样的模型当然更一般，但 Lyapunov 推导也会更复杂，因为后面需要把含有 \(\mat{\Lambda}\) 的交叉项精确抵消。为了先把主线讲清楚，本章先讨论最常见、也最容易看清楚代数结构的一类情形：输入通道之间不耦合，\(\mat{\Lambda}\) 是非奇异实对角矩阵，并且每个对角元素的符号已知。
+
+这个假设的含义是：我们不一定知道每个输入通道到底有多强，但至少知道每个通道是正向作用还是反向作用。因为 \(\mat{\Lambda}\) 是实对角矩阵，所以它自动满足
+\[
+  \mat{\Lambda}\transpose=\mat{\Lambda}.
+\]
+这一点后面会在 trace 推导中用到。如果以后考虑带耦合的输入增益矩阵，也必须额外保证相应的对称结构，例如 \(\mat{\Lambda}\transpose=\mat{\Lambda}\)，否则当前这套抵消方式不能直接照搬。
+
+在本章的对角情形下，记
+\begin{equation}
+  \mat{\Lambda}
+  =
+  \mat{\Lambda}_a\mat{\Sigma}_\Lambda,
+  \qquad
+  \mat{\Lambda}_a=|\mat{\Lambda}|>0.
+  \label{eq:unknown-b-lambda-sign}
+\end{equation}
+其中 \(\mat{\Lambda}_a\) 是未知的正对角矩阵，表示输入增益的大小；\(\mat{\Sigma}_\Lambda\) 是已知的对角符号矩阵，表示每个输入通道的方向。这个假设正是第八章中 \(\sigma_b=\operatorname{sgn}(b_\star)\) 的多维版本，只是从一个标量符号扩展成了多个输入通道的符号矩阵。
+
+这里要分清楚两件事。第一，\(\mat{\Lambda}_a\) 未知，所以控制器不能依赖它来实时计算控制律。第二，\(\mat{\Sigma}_\Lambda\) 已知，所以自适应律可以使用它来保证更新方向是对的。这个区别很重要：未知的幅值可以被 Lyapunov 证明吸收，但未知的方向会直接影响参数更新的符号。
+
+\begin{examplebox}[title=单输入马达的方向已知]
+考虑一个只有一个输入的系统。控制信号 \(u\) 是电压，真实作用到系统上的力可以写成
+\[
+  b_\star u.
+\]
+假设我们不知道电机放大倍数，只知道正电压会产生正方向的力。比如真实增益可能是
+\[
+  b_\star=2.4,
+\]
+也可能是
+\[
+  b_\star=0.7.
+\]
+这两个数的大小不同，但符号都是正的。于是可以写成
+\[
+  b_\star=|b_\star|\sigma_b,
+  \qquad
+  \sigma_b=+1.
+\]
+这里 \(|b_\star|\) 是未知幅值，\(\sigma_b\) 是已知方向。控制器不需要知道真实幅值是 \(2.4\) 还是 \(0.7\)，但需要知道正电压到底会往正方向推，还是往反方向推。
+\end{examplebox}
+
+\begin{examplebox}[title=两个输入通道的符号矩阵]
+考虑一个二维输入系统。假设两个输入通道的真实增益矩阵是
+\[
+  \mat{\Lambda}
+  =
+  \begin{bmatrix}
+    3.2 & 0\\
+    0 & -0.8
+  \end{bmatrix}.
+\]
+这表示第一个输入通道是正向的，第二个输入通道是反向的。虽然 \(3.2\) 和 \(0.8\) 的具体数值未知，但方向结构可以写成
+\[
+  \mat{\Lambda}_a
+  =
+  \begin{bmatrix}
+    3.2 & 0\\
+    0 & 0.8
+  \end{bmatrix},
+  \qquad
+  \mat{\Sigma}_\Lambda
+  =
+  \begin{bmatrix}
+    1 & 0\\
+    0 & -1
+  \end{bmatrix}.
+\]
+于是
+\[
+  \mat{\Lambda}
+  =
+  \mat{\Lambda}_a\mat{\Sigma}_\Lambda.
+\]
+在真实设计中，\(\mat{\Lambda}_a\) 的具体数值不进入自适应律；自适应律只使用已知的 \(\mat{\Sigma}_\Lambda\)，也就是知道第一个通道按正号更新，第二个通道按负号更新。
+\end{examplebox}
+
+如果连符号也不知道，问题就会变得更困难。比如单输入系统里，控制器看到误差为正时，可能应该增大 \(u\)，也可能应该减小 \(u\)，这取决于 \(b_\star\) 的符号。如果方向判断反了，参数更新可能把控制器往错误方向推。因此，标准 MRAC 经常把“输入增益符号已知”作为一个基本假设。
+
+\section{匹配条件和误差方程}
+
+参考模型仍然写成
+\begin{equation}
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m
+  +
+  \mat{B}_m\vect{r},
+  \qquad
+  \mat{A}_m \text{ Hurwitz}.
+  \label{eq:unknown-b-reference-model}
+\end{equation}
+实际控制律仍然取和第九章一样的形式：
+\begin{equation}
+  \vect{u}
+  =
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \hat{\mat{K}}_r\vect{r}.
+  \label{eq:unknown-b-controller}
+\end{equation}
+如果存在理想矩阵 \(\mat{K}_x^\star\) 和 \(\mat{K}_r^\star\)，使真实输入矩阵 \(\mat{B}_\star\) 满足
+\begin{equation}
+\begin{aligned}
+  \mat{A}_\star
+  +
+  \mat{B}_\star\mat{K}_x^\star
+  &=
+  \mat{A}_\star
+  +
+  \mat{B}_0\mat{\Lambda}\mat{K}_x^\star
+  =
+  \mat{A}_m,\\
+  \mat{B}_\star\mat{K}_r^\star
+  &=
+  \mat{B}_0\mat{\Lambda}\mat{K}_r^\star
+  =
+  \mat{B}_m.
+\end{aligned}
+  \label{eq:unknown-b-matching}
+\end{equation}
+那么参考模型是可以通过真实输入通道实现的。这就是未知输入增益版本的匹配条件。这里先经过 \(\mat{B}_\star\)，再利用式 \eqref{eq:unknown-b-factorization} 把它写成 \(\mat{B}_0\mat{\Lambda}\)，是为了看清楚：条件本来约束的是真实输入矩阵，而后面推导自适应律时真正显露出来的是未知增益 \(\mat{\Lambda}\)。
+
+定义
+\begin{equation}
+  \vect{e}
+  =
+  \vect{x}-\vect{x}_m,
+  \qquad
+  \tilde{\mat{K}}_x
+  =
+  \hat{\mat{K}}_x-\mat{K}_x^\star,
+  \qquad
+  \tilde{\mat{K}}_r
+  =
+  \hat{\mat{K}}_r-\mat{K}_r^\star.
+  \label{eq:unknown-b-errors}
+\end{equation}
+下面一步一步展开误差方程。真实系统先写成
+\[
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_\star\vect{u}.
+\]
+先把实际控制律 \eqref{eq:unknown-b-controller} 代入：
+\begin{equation}
+\begin{aligned}
+  \dot{\vect{x}}
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_\star
+  \left(
+    \hat{\mat{K}}_x\vect{x}
+    +
+    \hat{\mat{K}}_r\vect{r}
+  \right)\\
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_\star
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_\star
+  \hat{\mat{K}}_r\vect{r}.
+  \\
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}
+  \hat{\mat{K}}_r\vect{r}.
+\end{aligned}
+  \label{eq:unknown-b-state-after-control}
+\end{equation}
+由式 \eqref{eq:unknown-b-errors} 可知
+\[
+  \hat{\mat{K}}_x
+  =
+  \mat{K}_x^\star+\tilde{\mat{K}}_x,
+  \qquad
+  \hat{\mat{K}}_r
+  =
+  \mat{K}_r^\star+\tilde{\mat{K}}_r.
+\]
+代入式 \eqref{eq:unknown-b-state-after-control}，得到
+\begin{equation}
+\begin{aligned}
+  \dot{\vect{x}}
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}
+  \left(
+    \mat{K}_x^\star+\tilde{\mat{K}}_x
+  \right)\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}
+  \left(
+    \mat{K}_r^\star+\tilde{\mat{K}}_r
+  \right)\vect{r}\\
+  &=
+  \left(
+    \mat{A}_\star
+    +
+    \mat{B}_0\mat{\Lambda}\mat{K}_x^\star
+  \right)\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\mat{K}_r^\star\vect{r}\\
+  &\quad+
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}.
+\end{aligned}
+  \label{eq:unknown-b-state-with-parameter-errors}
+\end{equation}
+再使用匹配条件 \eqref{eq:unknown-b-matching}，式 \eqref{eq:unknown-b-state-with-parameter-errors} 变成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_m\vect{x}
+  +
+  \mat{B}_m\vect{r}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}.
+  \label{eq:unknown-b-state-after-matching}
+\end{equation}
+另一方面，参考模型满足
+\[
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m
+  +
+  \mat{B}_m\vect{r}.
+\]
+因为 \(\vect{e}=\vect{x}-\vect{x}_m\)，所以
+\[
+  \dot{\vect{e}}
+  =
+  \dot{\vect{x}}-\dot{\vect{x}}_m.
+\]
+把上面两式相减：
+\begin{equation}
+\begin{aligned}
+  \dot{\vect{e}}
+  &=
+  \left(
+    \mat{A}_m\vect{x}
+    +
+    \mat{B}_m\vect{r}
+    +
+    \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+    +
+    \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}
+  \right)
+  -
+  \left(
+    \mat{A}_m\vect{x}_m
+    +
+    \mat{B}_m\vect{r}
+  \right)\\
+  &=
+  \mat{A}_m(\vect{x}-\vect{x}_m)
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}\\
+  &=
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}.
+\end{aligned}
+  \label{eq:unknown-b-error-dynamics}
+\end{equation}
+这就是未知输入增益版本的误差方程。这一步和第九章的区别只在于：参数误差项前面的真实输入矩阵不再是已知的 \(\mat{B}\)，而是先写成未知的 \(\mat{B}_\star\)，再在同一串推导中通过结构假设展开为 \(\mat{B}_0\mat{\Lambda}\)。
+
+\section{Lyapunov 函数怎样改}
+
+因为 \(\mat{A}_m\) 是 Hurwitz，先给定 \(\mat{Q}>0\)，再解
+\begin{equation}
+  \mat{A}_m\transpose\mat{P}
+  +
+  \mat{P}\mat{A}_m
+  =
+  -\mat{Q},
+  \qquad
+  \mat{P}>0.
+  \label{eq:unknown-b-lyapunov-equation}
+\end{equation}
+现在考虑 Lyapunov 函数候选
+\begin{equation}
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}_a
+    \tilde{\mat{K}}_x
+  \right)
+  +
+  \frac{1}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \mat{\Lambda}_a
+    \tilde{\mat{K}}_r
+  \right).
+  \label{eq:unknown-b-lyapunov}
+\end{equation}
+这里最容易困惑的是：\(\mat{\Lambda}_a\) 不是未知的吗，为什么可以出现在 \(V\) 里？原因是 \(V\) 是证明工具，不是控制器实际计算的量。我们不需要在程序里算出这个 \(V\)，只需要知道存在这样一个正定函数，用它可以证明闭环信号有界和误差收敛性质。
+
+选择自适应律
+\begin{equation}
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x
+  \mat{\Sigma}_\Lambda
+  \mat{B}_0\transpose
+  \mat{P}\vect{e}\vect{x}\transpose,
+  \qquad
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r
+  \mat{\Sigma}_\Lambda
+  \mat{B}_0\transpose
+  \mat{P}\vect{e}\vect{r}\transpose.
+  \label{eq:unknown-b-adaptive-laws}
+\end{equation}
+注意这里没有使用未知的 \(\mat{\Lambda}_a\)，只使用了已知的 \(\mat{B}_0\) 和 \(\mat{\Sigma}_\Lambda\)。
+
+\begin{proofbox}
+先对误差能量求导。由式 \eqref{eq:unknown-b-error-dynamics} 和式 \eqref{eq:unknown-b-lyapunov-equation}，
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left(
+    \vect{e}\transpose\mat{P}\vect{e}
+  \right)
+  &=
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  +
+  2\vect{e}\transpose
+  \mat{P}\mat{B}_0\mat{\Lambda}
+  \tilde{\mat{K}}_x\vect{x}
+  +
+  2\vect{e}\transpose
+  \mat{P}\mat{B}_0\mat{\Lambda}
+  \tilde{\mat{K}}_r\vect{r}.
+  \label{eq:unknown-b-error-energy-derivative}
+\end{align}
+后面两项是需要抵消的交叉项。
+
+因为理想参数是常数，所以
+\[
+  \dot{\tilde{\mat{K}}}_x=\dot{\hat{\mat{K}}}_x,
+  \qquad
+  \dot{\tilde{\mat{K}}}_r=\dot{\hat{\mat{K}}}_r.
+\]
+先看 \(\tilde{\mat{K}}_x\) 项：
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left[
+    \frac{1}{\gamma_x}
+    \operatorname{tr}
+    \left(
+      \tilde{\mat{K}}_x\transpose
+      \mat{\Lambda}_a
+      \tilde{\mat{K}}_x
+    \right)
+  \right]
+  &=
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}_a
+    \dot{\hat{\mat{K}}}_x
+  \right) \notag\\
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}_a
+    \mat{\Sigma}_\Lambda
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}\vect{x}\transpose
+  \right) \notag\\
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}\vect{x}\transpose
+  \right).
+  \label{eq:unknown-b-kx-derivative}
+\end{align}
+上面最后一步使用了式 \eqref{eq:unknown-b-lambda-sign}，也就是
+\(\mat{\Lambda}=\mat{\Lambda}_a\mat{\Sigma}_\Lambda\)。
+现在要把 trace 里面这一项整理成和式 \eqref{eq:unknown-b-error-energy-derivative} 中交叉项一样的形状。注意 trace 的循环性质允许我们把最后的 \(\vect{x}\transpose\) 移到最前面；移到最前面以后，整个乘积就是一个 \(1\times1\) 标量，所以它等于自己的转置。于是
+\begin{align}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}\vect{x}\transpose
+  \right)
+  &=
+  \operatorname{tr}
+  \left(
+    \vect{x}\transpose
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}
+  \right) \notag\\
+  &=
+  \vect{x}\transpose
+  \tilde{\mat{K}}_x\transpose
+  \mat{\Lambda}
+  \mat{B}_0\transpose
+  \mat{P}\vect{e} \notag\\
+  &=
+  \left(
+    \vect{x}\transpose
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}
+  \right)\transpose \notag\\
+  &=
+  \vect{e}\transpose
+  \mat{P}\transpose
+  \mat{B}_0
+  \mat{\Lambda}\transpose
+  \tilde{\mat{K}}_x\vect{x} \notag\\
+  &=
+  \vect{e}\transpose
+  \mat{P}\mat{B}_0\mat{\Lambda}
+  \tilde{\mat{K}}_x\vect{x}.
+  \label{eq:unknown-b-kx-trace}
+\end{align}
+最后一行使用了 \(\mat{P}=\mat{P}\transpose\)，以及 \(\mat{\Lambda}\) 是对角矩阵，所以 \(\mat{\Lambda}\transpose=\mat{\Lambda}\)。
+因此，\(\tilde{\mat{K}}_x\) 的参数误差导数正好抵消式 \eqref{eq:unknown-b-error-energy-derivative} 中的 \(x\) 交叉项。
+
+同样的方法也可以处理 \(\tilde{\mat{K}}_r\) 项。先代入自适应律，再把 trace 中的 \(\vect{r}\transpose\) 循环移到最前面，最后把 \(1\times1\) 标量转置，得到
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left[
+    \frac{1}{\gamma_r}
+    \operatorname{tr}
+    \left(
+      \tilde{\mat{K}}_r\transpose
+      \mat{\Lambda}_a
+      \tilde{\mat{K}}_r
+    \right)
+  \right]
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}\vect{r}\transpose
+  \right) \notag\\
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \vect{r}\transpose
+    \tilde{\mat{K}}_r\transpose
+    \mat{\Lambda}
+    \mat{B}_0\transpose
+    \mat{P}\vect{e}
+  \right) \notag\\
+  &=
+  -2
+  \vect{r}\transpose
+  \tilde{\mat{K}}_r\transpose
+  \mat{\Lambda}
+  \mat{B}_0\transpose
+  \mat{P}\vect{e} \notag\\
+  &=
+  -2
+  \vect{e}\transpose
+  \mat{P}\transpose
+  \mat{B}_0
+  \mat{\Lambda}\transpose
+  \tilde{\mat{K}}_r\vect{r} \notag\\
+  &=
+  -2
+  \vect{e}\transpose
+  \mat{P}\mat{B}_0\mat{\Lambda}
+  \tilde{\mat{K}}_r\vect{r}.
+  \label{eq:unknown-b-kr-derivative}
+\end{align}
+把三部分加起来，得到
+\begin{equation}
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  \le 0.
+  \label{eq:unknown-b-vdot}
+\end{equation}
+\end{proofbox}
+
+这个证明说明，未知输入增益并不会让 MRAC 的 Lyapunov 结构消失，但它要求我们在模型假设和自适应律里更谨慎。第九章中已知 \(\mat{B}\) 时，自适应律使用 \(\mat{B}\transpose\mat{P}\vect e\)。本章中真实输入矩阵是 \(\mat{B}_0\mat{\Lambda}\)，而 \(\mat{\Lambda}\) 的大小未知，所以自适应律改成使用 \(\mat{\Sigma}_\Lambda\mat{B}_0\transpose\mat{P}\vect e\)，由 Lyapunov 函数中的 \(\mat{\Lambda}_a\) 来完成证明中的抵消。
+
+\section{本章小结}
+
+本章回答的是第九章刻意暂时避开的一个问题：如果多维系统的输入矩阵也未知，不能直接把它当作已知 \(\mat{B}\) 使用。
+
+第一，若 \(\mat{B}_\star\) 完全任意未知，标准 MRAC 通常无法直接给出清楚的设计。
+
+第二，常见做法是写成 \(\mat{B}_\star=\mat{B}_0\mat{\Lambda}\)，其中 \(\mat{B}_0\) 是已知输入方向，\(\mat{\Lambda}\) 是未知输入增益。
+
+第三，如果 \(\mat{\Lambda}\) 的符号结构已知，就可以把 \(\mat{\Lambda}=\mat{\Lambda}_a\mat{\Sigma}_\Lambda\) 放进 Lyapunov 设计中。
+
+第四，自适应律使用已知的 \(\mat{B}_0\) 和 \(\mat{\Sigma}_\Lambda\)，而不是未知的 \(\mat{\Lambda}_a\)。
+
+这样，第八章的未知标量输入增益 \(b_\star\)、第九章的已知多维输入矩阵 \(\mat{B}\)，以及本章的未知多维输入矩阵 \(\mat{B}_\star\)，就被放在同一条逻辑线上了。

@@ -1,0 +1,246 @@
+\chapter{总结：线性 MRAC 框架}
+
+第八章讲了一阶 MRAC，第九章讲了输入矩阵已知时的多维 MRAC，第十章又补上了输入矩阵未知时的处理方式。现在可以把这些内容整理成一个更完整的线性 MRAC 框架。
+
+所谓框架，不是把公式排成一串，而是要说清楚一件事：在设计 MRAC 之前，我们到底知道什么、不知道什么、想让系统模仿什么，以及 Lyapunov 证明依赖哪些结构假设。尤其是输入矩阵这件事，不能含糊。输入矩阵已知和输入矩阵未知，是两种不同层次的模型假设。
+
+\section{线性 MRAC 的基本任务}
+
+线性 MRAC 讨论的是状态可测的线性系统。最基本的目标是让真实状态 \(\vect{x}(t)\) 跟踪参考模型状态 \(\vect{x}_m(t)\)。参考模型通常写成
+\begin{equation}
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m
+  +
+  \mat{B}_m\vect{r},
+  \qquad
+  \mat{A}_m \text{ Hurwitz}.
+  \label{eq:linear-framework-reference-model}
+\end{equation}
+这里 \(\vect{r}\) 是参考输入，\(\mat{A}_m\) 和 \(\mat{B}_m\) 是设计者给出的目标动态。要求 \(\mat{A}_m\) Hurwitz，是因为参考模型本身必须稳定；否则真实系统没有一个稳定目标可以追随。
+
+跟踪误差定义为
+\begin{equation}
+  \vect{e}
+  =
+  \vect{x}-\vect{x}_m.
+  \label{eq:linear-framework-error}
+\end{equation}
+MRAC 的核心任务就是设计控制律和参数更新律，使 \(\vect{e}(t)\) 有界并在合适条件下趋向零。
+
+\section{第一种情形：输入矩阵已知}
+
+第九章讨论的是比较干净的情形：
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}\vect{u},
+  \label{eq:linear-framework-known-b-plant}
+\end{equation}
+其中 \(\mat{A}_\star\) 未知，\(\mat{B}\) 已知。这里的 \(\mat{B}\) 告诉我们控制输入从哪些方向进入系统。
+
+实际控制律取
+\begin{equation}
+  \vect{u}
+  =
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \hat{\mat{K}}_r\vect{r}.
+  \label{eq:linear-framework-known-b-controller}
+\end{equation}
+如果存在理想参数 \(\mat{K}_x^\star,\mat{K}_r^\star\)，使
+\begin{equation}
+  \mat{A}_\star+\mat{B}\mat{K}_x^\star=\mat{A}_m,
+  \qquad
+  \mat{B}\mat{K}_r^\star=\mat{B}_m,
+  \label{eq:linear-framework-known-b-matching}
+\end{equation}
+那么参考模型可以由真实系统通过某个理想反馈实现。定义
+\[
+  \tilde{\mat{K}}_x=\hat{\mat{K}}_x-\mat{K}_x^\star,
+  \qquad
+  \tilde{\mat{K}}_r=\hat{\mat{K}}_r-\mat{K}_r^\star,
+\]
+误差方程为
+\begin{equation}
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+  \label{eq:linear-framework-known-b-error-dynamics}
+\end{equation}
+
+这时选择 \(\mat{Q}>0\)，由
+\[
+  \mat{A}_m\transpose\mat{P}
+  +
+  \mat{P}\mat{A}_m
+  =
+  -\mat{Q}
+\]
+求出 \(\mat{P}>0\)，再用自适应律
+\begin{equation}
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x\mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose,
+  \qquad
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r\mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose.
+  \label{eq:linear-framework-known-b-adaptive-laws}
+\end{equation}
+它的结构很直接：误差方程里出现 \(\mat{B}\tilde{\mat K}\)，自适应律里就出现 \(\mat{B}\transpose\mat{P}\vect e\)。这是第九章推导的主线。
+
+\section{第二种情形：输入矩阵未知}
+
+如果真实输入矩阵也未知，系统写成
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}_\star\vect{u}.
+  \label{eq:linear-framework-unknown-b-raw}
+\end{equation}
+这时不能直接照搬式 \eqref{eq:linear-framework-known-b-adaptive-laws}，因为自适应律需要知道输入方向。如果 \(\mat{B}_\star\) 完全任意未知，标准 MRAC 通常没有足够信息来设计。
+
+第十章采用的常见结构假设是
+\begin{equation}
+  \mat{B}_\star
+  =
+  \mat{B}_0\mat{\Lambda},
+  \label{eq:linear-framework-unknown-b-factorization}
+\end{equation}
+其中 \(\mat{B}_0\) 是已知输入方向，\(\mat{\Lambda}\) 是未知输入增益。进一步假设
+\begin{equation}
+  \mat{\Lambda}
+  =
+  \mat{\Lambda}_a\mat{\Sigma}_\Lambda,
+  \qquad
+  \mat{\Lambda}_a>0,
+  \label{eq:linear-framework-lambda-sign}
+\end{equation}
+其中 \(\mat{\Sigma}_\Lambda\) 已知，表示输入增益的符号结构。
+
+匹配条件可以直接写成连等形式：
+\begin{equation}
+\begin{aligned}
+  \mat{A}_\star
+  +
+  \mat{B}_\star\mat{K}_x^\star
+  &=
+  \mat{A}_\star
+  +
+  \mat{B}_0\mat{\Lambda}\mat{K}_x^\star
+  =
+  \mat{A}_m,\\
+  \mat{B}_\star\mat{K}_r^\star
+  &=
+  \mat{B}_0\mat{\Lambda}\mat{K}_r^\star
+  =
+  \mat{B}_m.
+\end{aligned}
+  \label{eq:linear-framework-unknown-b-matching}
+\end{equation}
+同样，误差方程写成
+\begin{equation}
+\begin{aligned}
+  \dot{\vect{e}}
+  &=
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}_\star\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_\star\tilde{\mat{K}}_r\vect{r}\\
+  &=
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}_0\mat{\Lambda}\tilde{\mat{K}}_r\vect{r}.
+\end{aligned}
+  \label{eq:linear-framework-unknown-b-error-dynamics}
+\end{equation}
+这时 Lyapunov 函数中的参数误差项要带上 \(\mat{\Lambda}_a\)：
+\begin{equation}
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{\Lambda}_a
+    \tilde{\mat{K}}_x
+  \right)
+  +
+  \frac{1}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \mat{\Lambda}_a
+    \tilde{\mat{K}}_r
+  \right).
+  \label{eq:linear-framework-unknown-b-lyapunov}
+\end{equation}
+对应的自适应律为
+\begin{equation}
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x
+  \mat{\Sigma}_\Lambda
+  \mat{B}_0\transpose
+  \mat{P}\vect{e}\vect{x}\transpose,
+  \qquad
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r
+  \mat{\Sigma}_\Lambda
+  \mat{B}_0\transpose
+  \mat{P}\vect{e}\vect{r}\transpose.
+  \label{eq:linear-framework-unknown-b-adaptive-laws}
+\end{equation}
+这里的重点是：自适应律只使用已知的 \(\mat{B}_0\) 和 \(\mat{\Sigma}_\Lambda\)，不使用未知的 \(\mat{\Lambda}_a\)。未知幅值只出现在 Lyapunov 分析里。
+
+\section{统一的设计顺序}
+
+把两种情形放在一起看，线性 MRAC 的设计顺序可以整理如下。
+
+第一，先写清楚真实系统的结构。若输入矩阵已知，就使用式 \eqref{eq:linear-framework-known-b-plant}；若输入矩阵未知，就必须进一步说明它是否能写成式 \eqref{eq:linear-framework-unknown-b-factorization} 这样的结构。
+
+第二，选择参考模型 \eqref{eq:linear-framework-reference-model}，并保证 \(\mat{A}_m\) Hurwitz。参考模型不是随便选的，它必须和真实系统的输入通道相容。
+
+第三，检查匹配条件。已知 \(\mat{B}\) 时检查式 \eqref{eq:linear-framework-known-b-matching}；未知输入增益时检查式 \eqref{eq:linear-framework-unknown-b-matching}，其中先经过真实输入矩阵 \(\mat{B}_\star\)，再连等到 \(\mat{B}_0\mat{\Lambda}\) 的形式。如果匹配条件不成立，标准 MRAC 的 Lyapunov 证明就没有目标可以对准。
+
+第四，写出误差方程。误差方程决定自适应律的形状。已知 \(\mat{B}\) 时，交叉项含 \(\mat{B}\tilde{\mat K}\)；未知输入增益时，先得到 \(\mat{B}_\star\tilde{\mat K}\)，再通过 \(\mat{B}_\star=\mat{B}_0\mat{\Lambda}\) 展开为 \(\mat{B}_0\mat{\Lambda}\tilde{\mat K}\)。
+
+第五，选择 Lyapunov 函数和自适应律。已知 \(\mat{B}\) 时，参数误差能量可以直接用 \(\operatorname{tr}(\tilde{\mat K}\transpose\tilde{\mat K})\)；未知输入增益时，参数误差能量要带上 \(\mat{\Lambda}_a\)，自适应律要带上 \(\mat{\Sigma}_\Lambda\)。
+
+\section{线性 MRAC 能保证什么}
+
+在上述假设成立时，两种情形最后都希望得到同一种 Lyapunov 结论：
+\begin{equation}
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  \le 0.
+  \label{eq:linear-framework-vdot}
+\end{equation}
+因此，\(V(t)\) 不增加，跟踪误差和参数估计误差保持有界。同时，
+\begin{equation}
+  \int_0^\infty
+  \vect{e}\transpose(t)\mat{Q}\vect{e}(t)
+  \,\dd t
+  \le
+  V(0).
+  \label{eq:linear-framework-error-integral}
+\end{equation}
+如果进一步能证明 \(\dot{\vect e}\) 有界，就可以结合 Barbalat 引理得到 \(\vect e(t)\to\vect 0\)。
+
+这个结论也有边界。参数有界不等于参数一定收敛到真实值；跟踪误差收敛也不等于所有模型参数都被精确辨识出来。若参考信号不够丰富，可能存在多组参数产生同样的输入输出效果。另外，标准线性 MRAC 还没有处理噪声、未建模动态、输入饱和和外部扰动。这些问题会在鲁棒自适应控制中继续讨论。
