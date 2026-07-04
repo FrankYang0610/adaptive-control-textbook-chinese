@@ -344,53 +344,15 @@
   \bar d |e|.
   \label{eq:sigma-disturbance-first-bound}
 \end{align}
-现在要把 \(\bar d|e|\) 拆成一部分 \(e^2\) 和一部分常数。这里用的是 Young 不等式。它可以从一个平方非负直接推出。对任意 \(\varepsilon>0\)，有
+现在要把 \(\bar d|e|\) 拆成一部分 \(e^2\) 和一部分常数。这里用第二章的 Young 不等式标量形式 \eqref{eq:young-inequality-scalar}：对 \(a,b\ge0\) 和任意 \(\varepsilon>0\)，
 \[
-  \left(
-    \sqrt{\varepsilon}a
-    -
-    \frac{1}{\sqrt{\varepsilon}}b
-  \right)^2
-  \ge
-  0.
-\]
-展开左边：
-\begin{align}
-  \left(
-    \sqrt{\varepsilon}a
-    -
-    \frac{1}{\sqrt{\varepsilon}}b
-  \right)^2
-  &=
-  \varepsilon a^2
-  -
-  2ab
-  +
-  \frac{1}{\varepsilon}b^2
-  \ge
-  0.
-  \label{eq:sigma-young-square}
-\end{align}
-把中间项移到右边，得到
-\[
-  2ab
-  \le
-  \varepsilon a^2
-  +
-  \frac{1}{\varepsilon}b^2.
-\]
-两边同除以 \(2\)，就有
-\begin{equation}
   ab
   \le
   \frac{\varepsilon}{2}a^2
   +
-  \frac{1}{2\varepsilon}b^2,
-  \qquad
-  \varepsilon>0.
-  \label{eq:sigma-young-inequality}
-\end{equation}
-现在令
+  \frac{1}{2\varepsilon}b^2.
+\]
+令
 \[
   a=|e|,
   \qquad
@@ -398,7 +360,7 @@
   \qquad
   \varepsilon=a_m,
 \]
-代入式 \eqref{eq:sigma-young-inequality}，得到
+代入上面的不等式，得到
 \begin{align}
   \bar d |e|
   &=
@@ -661,7 +623,7 @@
   \right).
   \label{eq:sigma-matrix-lyapunov}
 \end{equation}
-根据式 \eqref{eq:trace-square-sum}，
+根据式 \eqref{eq:frobenius-norm-definition}，
 \[
   \operatorname{tr}
   \left(
@@ -677,9 +639,10 @@
   =
   \norm{\tilde{\mat{K}}_r}_F^2.
 \]
-这里 \(\norm{\cdot}_F\) 表示 Frobenius 范数，也就是矩阵所有元素平方和再开根号。因此，式 \eqref{eq:sigma-matrix-lyapunov} 仍然是在度量跟踪误差和参数误差，只是参数误差从一个数变成了两个矩阵。
+这里 \(\norm{\cdot}_F\) 是第二章定义的 Frobenius 范数，也就是矩阵所有元素平方和再开根号。因此，式 \eqref{eq:sigma-matrix-lyapunov} 仍然是在度量跟踪误差和参数误差，只是参数误差从一个数变成了两个矩阵。
 
 \begin{proofbox}
+\noindent\textbf{证明目标和证明路线。}
 第九章已经证明过：如果不加 \(\sigma\)-项，并且没有扰动 \(\vect{d}(t)\)，标准自适应律会让参数交叉项抵消，得到
 \[
   \dot V
@@ -692,7 +655,10 @@
   \qquad
   -\sigma_r\hat{\mat{K}}_r.
 \]
+所以这段证明按八个小步骤展开：先求导误差能量项 \(\vect{e}\transpose\mat{P}\vect{e}\)，再求导两个参数误差能量项，然后估计 \(\sigma\)-泄漏项和扰动项，最后把结果整理成 \(\dot V\le -\alpha V+C\)。
 
+\medskip
+\noindent\textbf{第一步：求导误差能量项。}
 先完整求导误差能量项：
 \begin{align}
   \frac{\dd}{\dd t}
@@ -788,6 +754,8 @@
   \label{eq:sigma-matrix-disturbance-term}
 \end{align}
 
+\medskip
+\noindent\textbf{第二步：求导 \(\tilde{\mat{K}}_x\) 的参数误差能量项。}
 再看 \(\tilde{\mat{K}}_x\) 的参数误差项。因为理想参数 \(\mat{K}_x^\star\) 是常数，
 \[
   \dot{\tilde{\mat{K}}}_x
@@ -878,19 +846,67 @@
 \end{align}
 第一项是我们想要的负项。第二项来自真实理想参数 \(\mat{K}_x^\star\)，它一般不能抵消，只能估计上界。
 
-用 Frobenius 内积的 Cauchy--Schwarz 不等式，有
+\medskip
+\noindent\textbf{第三步：估计 \(\tilde{\mat{K}}_x\) 泄漏项留下的交叉项。}
+根据第二章的 Frobenius 内积 Cauchy--Schwarz 不等式 \eqref{eq:frobenius-cauchy-schwarz}，
 \[
+  \abs{
+    \operatorname{tr}(\mat{A}\transpose\mat{B})
+  }
+  \le
+  \norm{\mat{A}}_F\norm{\mat{B}}_F.
+\]
+令
+\[
+  \mat{A}=\tilde{\mat{K}}_x,
+  \qquad
+  \mat{B}=\mat{K}_x^\star,
+\]
+得到
+\begin{align}
   \left|
   \operatorname{tr}
   \left(
     \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
   \right)
   \right|
-  \le
+  &\le
   \norm{\tilde{\mat{K}}_x}_F
   \norm{\mat{K}_x^\star}_F.
+  \label{eq:sigma-matrix-kx-frobenius-cauchy}
+\end{align}
+再根据第二章的 Frobenius 版 Young 不等式 \eqref{eq:frobenius-young-inequality}，
+\[
+  2\abs{
+    \operatorname{tr}(\mat{A}\transpose\mat{B})
+  }
+  \le
+  \epsilon\norm{\mat{A}}_F^2
+  +
+  \frac{1}{\epsilon}\norm{\mat{B}}_F^2.
 \]
-再用 \(2ab\le a^2+b^2\)，得到
+令 \(\epsilon=1\)，并继续取
+\[
+  \mat{A}=\tilde{\mat{K}}_x,
+  \qquad
+  \mat{B}=\mat{K}_x^\star,
+\]
+就有
+\begin{align}
+  2
+  \left|
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
+  \right)
+  \right|
+  &\le
+  \norm{\tilde{\mat{K}}_x}_F^2
+  +
+  \norm{\mat{K}_x^\star}_F^2.
+  \label{eq:sigma-matrix-kx-frobenius-young}
+\end{align}
+因此
 \begin{align}
   -\frac{2\sigma_x}{\gamma_x}
   \operatorname{tr}
@@ -905,11 +921,6 @@
     \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
   \right)
   \right|
-  \notag\\
-  &\le
-  \frac{2\sigma_x}{\gamma_x}
-  \norm{\tilde{\mat{K}}_x}_F
-  \norm{\mat{K}_x^\star}_F
   \notag\\
   &\le
   \frac{\sigma_x}{\gamma_x}
@@ -936,7 +947,31 @@
   \label{eq:sigma-matrix-kx-final-bound}
 \end{align}
 
-\(\tilde{\mat{K}}_r\) 的处理完全一样，可以得到
+\medskip
+\noindent\textbf{第四步：同样处理 \(\tilde{\mat{K}}_r\) 的泄漏项。}
+\(\tilde{\mat{K}}_r\) 的处理使用同一个不等式。由式 \eqref{eq:frobenius-young-inequality}，取
+\[
+  \mat{A}=\tilde{\mat{K}}_r,
+  \qquad
+  \mat{B}=\mat{K}_r^\star,
+  \qquad
+  \epsilon=1,
+\]
+有
+\[
+  2
+  \left|
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose\mat{K}_r^\star
+  \right)
+  \right|
+  \le
+  \norm{\tilde{\mat{K}}_r}_F^2
+  +
+  \norm{\mat{K}_r^\star}_F^2.
+\]
+因此同样可以得到
 \begin{align}
   -\frac{2\sigma_r}{\gamma_r}
   \operatorname{tr}
@@ -953,6 +988,8 @@
   \label{eq:sigma-matrix-kr-final-bound}
 \end{align}
 
+\medskip
+\noindent\textbf{第五步：合并前四步，得到还没有吸收扰动的 \(\dot V\)。}
 合在一起，矩阵形式的 \(\sigma\)-修改给出
 \begin{align}
   \dot V
@@ -976,7 +1013,271 @@
   \norm{\mat{K}_r^\star}_F^2.
   \label{eq:sigma-matrix-vdot-before-disturbance-bound}
 \end{align}
-如果扰动有界，即 \(\norm{\vect{d}(t)}\le \bar d\)，则 \(2\vect{e}\transpose\mat{P}\vect{d}(t)\) 也可以用 Young 不等式吸收到负的误差项里。于是仍然可以得到
+
+\medskip
+\noindent\textbf{第六步：估计并吸收扰动项。}
+如果扰动有界，即 \(\norm{\vect{d}(t)}\le \bar d\)，则扰动项可以继续估计。先由第二章的 Cauchy--Schwarz 不等式 \eqref{eq:cauchy-schwarz}，
+\[
+  \abs{\vect{x}\transpose\vect{y}}
+  \le
+  \norm{\vect{x}}\norm{\vect{y}},
+\]
+得到
+\begin{align}
+  2\vect{e}\transpose\mat{P}\vect{d}(t)
+  &\le
+  2\abs{\vect{e}\transpose\mat{P}\vect{d}(t)}
+  \notag\\
+  &\le
+  2\norm{\vect{e}}\norm{\mat{P}\vect{d}(t)}
+  \notag\\
+  &\le
+  2\norm{\mat{P}}_2\norm{\vect{e}}\norm{\vect{d}(t)}
+  \notag\\
+  &\le
+  2\norm{\mat{P}}_2\bar d\norm{\vect{e}}.
+  \label{eq:sigma-matrix-disturbance-cauchy}
+\end{align}
+再用第二章的 Young 不等式标量形式 \eqref{eq:young-inequality-scalar}：对 \(a,b\ge0\) 和任意 \(\varepsilon>0\)，
+\[
+  ab
+  \le
+  \frac{\varepsilon}{2}a^2
+  +
+  \frac{1}{2\varepsilon}b^2.
+\]
+令
+\[
+  a=\norm{\vect{e}},
+  \qquad
+  b=2\norm{\mat{P}}_2\bar d,
+  \qquad
+  \varepsilon=\lambda_{\min}(\mat{Q}),
+\]
+代入上面的不等式，得到
+\begin{align}
+  2\norm{\mat{P}}_2\bar d\norm{\vect{e}}
+  &\le
+  \frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2
+  +
+  \frac{2\norm{\mat{P}}_2^2\bar d^2}{\lambda_{\min}(\mat{Q})}.
+  \label{eq:sigma-matrix-disturbance-young}
+\end{align}
+另一方面，由 \(\mat{Q}>0\)，
+\begin{equation}
+  \vect{e}\transpose\mat{Q}\vect{e}
+  \ge
+  \lambda_{\min}(\mat{Q})\norm{\vect{e}}^2.
+  \label{eq:sigma-matrix-q-lower-bound}
+\end{equation}
+把式 \eqref{eq:sigma-matrix-disturbance-cauchy}、式 \eqref{eq:sigma-matrix-disturbance-young} 和式 \eqref{eq:sigma-matrix-q-lower-bound} 合起来，先得到
+\begin{align}
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  +
+  2\vect{e}\transpose\mat{P}\vect{d}(t)
+  &\le
+  -\lambda_{\min}(\mat{Q})\norm{\vect{e}}^2
+  +
+  2\norm{\mat{P}}_2\bar d\norm{\vect{e}}
+  \notag\\
+  &\le
+  -\lambda_{\min}(\mat{Q})\norm{\vect{e}}^2
+  +
+  \frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2
+  +
+  \frac{2\norm{\mat{P}}_2^2\bar d^2}{\lambda_{\min}(\mat{Q})}
+  \notag\\
+  &=
+  -\frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2
+  +
+  \frac{2\norm{\mat{P}}_2^2\bar d^2}{\lambda_{\min}(\mat{Q})}.
+  \label{eq:sigma-matrix-disturbance-absorbed}
+\end{align}
+也就是说，扰动项的一部分被吸收到 \(-\vect{e}\transpose\mat{Q}\vect{e}\) 里，剩下的是一个常数项。
+
+\medskip
+\noindent\textbf{第七步：得到只剩常数上界的 \(\dot V\)。}
+把式 \eqref{eq:sigma-matrix-disturbance-absorbed} 代回式 \eqref{eq:sigma-matrix-vdot-before-disturbance-bound}，得到
+\begin{align}
+  \dot V
+  &\le
+  -\frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2
+  -
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  -
+  \frac{\sigma_r}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2
+  +
+  C_0,
+  \label{eq:sigma-matrix-vdot-with-c0}
+\end{align}
+其中
+\begin{equation}
+  C_0
+  =
+  \frac{2\norm{\mat{P}}_2^2\bar d^2}{\lambda_{\min}(\mat{Q})}
+  +
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\mat{K}_x^\star}_F^2
+  +
+  \frac{\sigma_r}{\gamma_r}
+  \norm{\mat{K}_r^\star}_F^2.
+  \label{eq:sigma-matrix-c0-definition}
+\end{equation}
+
+\medskip
+\noindent\textbf{第八步：把三块负项整理成关于 \(V\) 的形式。}
+式 \eqref{eq:sigma-matrix-vdot-with-c0} 右边有三块负项：
+\[
+  -\frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2,
+  \qquad
+  -\frac{\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2,
+  \qquad
+  -\frac{\sigma_r}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2.
+\]
+而 \(V\) 的定义 \eqref{eq:sigma-matrix-lyapunov} 里对应的三块能量是
+\[
+  \vect{e}\transpose\mat{P}\vect{e},
+  \qquad
+  \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2,
+  \qquad
+  \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2.
+\]
+所以最后这一段的目标是：把上面三块负项统一改写成 \(-\alpha\) 乘以 \(V\) 里的三块能量。
+
+\smallskip
+\noindent\textbf{第八步之一：把 \(\norm{\vect{e}}^2\) 换成 \(\vect{e}\transpose\mat{P}\vect{e}\)。}
+先处理第一块。由于 \(\mat{P}>0\)，
+\begin{equation}
+  \vect{e}\transpose\mat{P}\vect{e}
+  \le
+  \lambda_{\max}(\mat{P})\norm{\vect{e}}^2,
+\end{equation}
+所以
+\begin{equation}
+  \norm{\vect{e}}^2
+  \ge
+  \frac{1}{\lambda_{\max}(\mat{P})}
+  \vect{e}\transpose\mat{P}\vect{e}.
+\end{equation}
+记
+\begin{equation}
+  \beta
+  =
+  \frac{\lambda_{\min}(\mat{Q})}{2\lambda_{\max}(\mat{P})}.
+\end{equation}
+因此
+\begin{align}
+  -\frac{\lambda_{\min}(\mat{Q})}{2}\norm{\vect{e}}^2
+  &\le
+  -\beta
+  \vect{e}\transpose\mat{P}\vect{e}.
+  \label{eq:sigma-matrix-e-term-to-v}
+\end{align}
+
+\smallskip
+\noindent\textbf{第八步之二：确认参数误差项已经带有 \(V\) 里的权重。}
+参数误差项本身已经带有 \(V\) 中需要的权重：
+\[
+  -\frac{\sigma_x}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2
+  =
+  -\sigma_x
+  \left(
+    \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2
+  \right),
+  \qquad
+  -\frac{\sigma_r}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2
+  =
+  -\sigma_r
+  \left(
+    \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2
+  \right).
+\]
+
+\smallskip
+\noindent\textbf{第八步之三：选择统一的衰减率 \(\alpha\)。}
+取
+\begin{equation}
+  \alpha
+  =
+  \min\left\{
+    \beta,
+    \sigma_x,
+    \sigma_r
+  \right\},
+  \qquad
+  C=C_0,
+\end{equation}
+那么按照最小值的定义，有
+\[
+  \alpha\le \beta,
+  \qquad
+  \alpha\le \sigma_x,
+  \qquad
+  \alpha\le \sigma_r.
+\]
+
+\smallskip
+\noindent\textbf{第八步之四：用同一个 \(\alpha\) 压住三块能量。}
+由于
+\[
+  \vect{e}\transpose\mat{P}\vect{e}\ge0,
+  \qquad
+  \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2\ge0,
+  \qquad
+  \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2\ge0,
+\]
+所以
+\begin{align}
+  -\beta\vect{e}\transpose\mat{P}\vect{e}
+  &\le
+  -\alpha\vect{e}\transpose\mat{P}\vect{e},
+  \notag\\
+  -\sigma_x\frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2
+  &\le
+  -\alpha
+  \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2,
+  \notag\\
+  -\sigma_r\frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2
+  &\le
+  -\alpha
+  \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2.
+  \label{eq:sigma-matrix-alpha-termwise-bound}
+\end{align}
+
+\smallskip
+\noindent\textbf{第八步之五：把三块能量重新合成 \(V\)。}
+把式 \eqref{eq:sigma-matrix-e-term-to-v} 和式 \eqref{eq:sigma-matrix-alpha-termwise-bound} 代回式 \eqref{eq:sigma-matrix-vdot-with-c0}，得到
+\begin{align}
+  \dot V
+  &\le
+  -\alpha\vect{e}\transpose\mat{P}\vect{e}
+  -
+  \alpha
+  \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2
+  -
+  \alpha
+  \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2
+  +
+  C
+  \notag\\
+  &=
+  -\alpha
+  \left[
+    \vect{e}\transpose\mat{P}\vect{e}
+    +
+    \frac{1}{\gamma_x}\norm{\tilde{\mat{K}}_x}_F^2
+    +
+    \frac{1}{\gamma_r}\norm{\tilde{\mat{K}}_r}_F^2
+  \right]
+  +
+  C.
+  \label{eq:sigma-matrix-alpha-v-expanded}
+\end{align}
+再结合 \(V\) 的定义 \eqref{eq:sigma-matrix-lyapunov}，方括号里的量正好就是 \(V\)。因此
 \begin{equation}
   \dot V
   \le

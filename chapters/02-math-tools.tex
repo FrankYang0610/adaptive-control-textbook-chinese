@@ -41,6 +41,16 @@
 \end{equation}
 控制中的增益可以先粗略理解为对信号的放大或缩小。
 
+控制理论里默认向量是列向量。列向量的转置是行向量，例如
+\begin{equation}
+  \vect{x}\transpose = \begin{bmatrix} x_1 & x_2 & \cdots & x_n \end{bmatrix}.
+\end{equation}
+这个区别在矩阵乘法里很重要，因为尺寸必须匹配，运算才有意义。
+
+\section{内积和范数}
+
+内积和范数不是只属于某一个公式的小技巧，而是控制理论里反复出现的基本语言。内积用来把两个对象“相乘再合成一个数”；范数用来表示一个对象的大小。Lyapunov 函数、误差能量、参数误差大小，以及后面用来估计交叉项的不等式，都离不开这两个概念。
+
 两个同维度向量的内积定义为
 \begin{equation}
   \vect{x}\transpose \vect{y}
@@ -63,11 +73,74 @@
 \end{equation}
 式 \eqref{eq:euclidean-norm-definition} 在二维时就是平面中箭头的长度；高维时虽然不容易画出来，计算方式仍然相同。
 
-控制理论里默认向量是列向量。列向量的转置是行向量，例如
+内积和范数之间有一个最常用的不等式，叫 Cauchy--Schwarz 不等式：
 \begin{equation}
-  \vect{x}\transpose = \begin{bmatrix} x_1 & x_2 & \cdots & x_n \end{bmatrix}.
+  \abs{\vect{x}\transpose\vect{y}}
+  \le
+  \norm{\vect{x}}\norm{\vect{y}}.
+  \label{eq:cauchy-schwarz}
 \end{equation}
-这个区别在矩阵乘法里很重要，因为尺寸必须匹配，运算才有意义。
+\begin{proofbox}
+证明式 \eqref{eq:cauchy-schwarz}。如果 \(\vect{y}=\vect{0}\)，则
+\[
+  \vect{x}\transpose\vect{y}=0,
+  \qquad
+  \norm{\vect{y}}=0,
+\]
+所以式 \eqref{eq:cauchy-schwarz} 显然成立。
+
+下面考虑 \(\vect{y}\ne\vect{0}\)。对任意实数 \(c\)，都有
+\begin{align}
+  0
+  &\le
+  \norm{\vect{x}-c\vect{y}}^2
+  \notag\\
+  &=
+  (\vect{x}-c\vect{y})\transpose(\vect{x}-c\vect{y})
+  \notag\\
+  &=
+  \vect{x}\transpose\vect{x}
+  -2c\vect{x}\transpose\vect{y}
+  +c^2\vect{y}\transpose\vect{y}.
+  \label{eq:cauchy-proof-quadratic}
+\end{align}
+取
+\[
+  c=\frac{\vect{x}\transpose\vect{y}}{\vect{y}\transpose\vect{y}},
+\]
+代入式 \eqref{eq:cauchy-proof-quadratic}，得到
+\begin{align}
+  0
+  &\le
+  \vect{x}\transpose\vect{x}
+  -2
+  \frac{(\vect{x}\transpose\vect{y})^2}{\vect{y}\transpose\vect{y}}
+  +
+  \frac{(\vect{x}\transpose\vect{y})^2}{\vect{y}\transpose\vect{y}}
+  \notag\\
+  &=
+  \vect{x}\transpose\vect{x}
+  -
+  \frac{(\vect{x}\transpose\vect{y})^2}{\vect{y}\transpose\vect{y}}.
+  \label{eq:cauchy-proof-after-choice}
+\end{align}
+因此
+\begin{align}
+  (\vect{x}\transpose\vect{y})^2
+  &\le
+  (\vect{x}\transpose\vect{x})(\vect{y}\transpose\vect{y})
+  \notag\\
+  &=
+  \norm{\vect{x}}^2\norm{\vect{y}}^2.
+\end{align}
+两边开平方，就得到
+\[
+  \abs{\vect{x}\transpose\vect{y}}
+  \le
+  \norm{\vect{x}}\norm{\vect{y}}.
+\]
+\end{proofbox}
+它的意思是：两个向量的内积不会超过它们长度乘积。以后估计交叉项时，这个不等式会反复出现。
 
 
 \section{矩阵和矩阵的运算}
@@ -445,12 +518,170 @@
 \end{equation}
 \end{proofbox}
 
+\subsection{矩阵内积和 Frobenius 范数}
+
+前面已经定义了矩阵、矩阵转置、矩阵乘法和迹，现在可以把向量内积推广到矩阵。设
+\[
+  \mat{A},\mat{B}\in\R^{m\times n},
+  \qquad
+  \mat{A}=[a_{ij}],
+  \qquad
+  \mat{B}=[b_{ij}],
+\]
+则 Frobenius 内积（Frobenius inner product）定义为
+\begin{equation}
+  \inner{\mat{A}}{\mat{B}}_F
+  =
+  \operatorname{tr}(\mat{A}\transpose\mat{B})
+  =
+  \sum_{i=1}^{m}\sum_{j=1}^{n}a_{ij}b_{ij}.
+  \label{eq:frobenius-inner-product}
+\end{equation}
+这和向量内积 $\vect{x}\transpose\vect{y}$ 完全类似：向量内积是把对应分量相乘再求和；Frobenius 内积是把两个矩阵对应位置的元素相乘再求和。迹的写法则让这个定义可以和后面的 Lyapunov 推导自然接起来。
+
+由 Frobenius 内积得到的范数叫 Frobenius 范数（Frobenius norm）：
+\begin{equation}
+  \norm{\mat{A}}_F
+  =
+  \sqrt{\inner{\mat{A}}{\mat{A}}_F}
+  =
+  \sqrt{\operatorname{tr}(\mat{A}\transpose\mat{A})}
+  =
+  \sqrt{
+    \sum_{i=1}^{m}\sum_{j=1}^{n}a_{ij}^2
+  }.
+  \label{eq:frobenius-norm-definition}
+\end{equation}
+所以 Frobenius 范数就是把矩阵摊开以后，对所有元素计算普通欧几里得长度。
+
+\begin{proofbox}
+证明式 \eqref{eq:frobenius-inner-product}。先计算矩阵 $\mat{A}\transpose\mat{B}$ 的第 $j$ 个对角元素：
+\begin{equation}
+  (\mat{A}\transpose\mat{B})_{jj}
+  =
+  \sum_{i=1}^{m}(\mat{A}\transpose)_{ji}b_{ij}
+  =
+  \sum_{i=1}^{m}a_{ij}b_{ij}.
+\end{equation}
+对所有对角元素求和，得到
+\begin{equation}
+\begin{aligned}
+  \operatorname{tr}(\mat{A}\transpose\mat{B})
+  &=
+  \sum_{j=1}^{n}
+  (\mat{A}\transpose\mat{B})_{jj}\\
+  &=
+  \sum_{j=1}^{n}
+  \sum_{i=1}^{m}
+  a_{ij}b_{ij}\\
+  &=
+  \sum_{i=1}^{m}
+  \sum_{j=1}^{n}
+  a_{ij}b_{ij}.
+\end{aligned}
+\end{equation}
+令 $\mat{B}=\mat{A}$，就得到式 \eqref{eq:frobenius-norm-definition} 中的平方和形式。
+\end{proofbox}
+
+Frobenius 内积也满足 Cauchy--Schwarz 不等式：
+\begin{equation}
+  \abs{
+    \inner{\mat{A}}{\mat{B}}_F
+  }
+  =
+  \abs{
+    \operatorname{tr}(\mat{A}\transpose\mat{B})
+  }
+  \le
+  \norm{\mat{A}}_F\norm{\mat{B}}_F.
+  \label{eq:frobenius-cauchy-schwarz}
+\end{equation}
+这个不等式在自适应控制里很常用，因为参数误差经常是矩阵，而 Lyapunov 推导里会出现
+\[
+  \operatorname{tr}(\tilde{\mat{K}}\transpose\mat{K}^\star)
+\]
+这样的交叉项。
+
+\begin{proofbox}
+证明式 \eqref{eq:frobenius-cauchy-schwarz}。把矩阵 $\mat{A}$ 和 $\mat{B}$ 的元素按列排成长向量：
+\[
+  \operatorname{vec}(\mat{A})
+  =
+  \begin{bmatrix}
+    a_{11} & \cdots & a_{m1} & a_{12} & \cdots & a_{mn}
+  \end{bmatrix}\transpose,
+\]
+\[
+  \operatorname{vec}(\mat{B})
+  =
+  \begin{bmatrix}
+    b_{11} & \cdots & b_{m1} & b_{12} & \cdots & b_{mn}
+  \end{bmatrix}\transpose.
+\]
+由式 \eqref{eq:frobenius-inner-product}，
+\begin{equation}
+  \inner{\mat{A}}{\mat{B}}_F
+  =
+  \operatorname{vec}(\mat{A})\transpose
+  \operatorname{vec}(\mat{B}).
+\end{equation}
+同时，
+\begin{equation}
+  \norm{\mat{A}}_F
+  =
+  \norm{\operatorname{vec}(\mat{A})},
+  \qquad
+  \norm{\mat{B}}_F
+  =
+  \norm{\operatorname{vec}(\mat{B})}.
+\end{equation}
+因此由向量的 Cauchy--Schwarz 不等式 \eqref{eq:cauchy-schwarz}，
+\begin{equation}
+\begin{aligned}
+  \abs{\inner{\mat{A}}{\mat{B}}_F}
+  &=
+  \abs{
+    \operatorname{vec}(\mat{A})\transpose
+    \operatorname{vec}(\mat{B})
+  }\\
+  &\le
+  \norm{\operatorname{vec}(\mat{A})}
+  \norm{\operatorname{vec}(\mat{B})}\\
+  &=
+  \norm{\mat{A}}_F\norm{\mat{B}}_F.
+\end{aligned}
+\end{equation}
+\end{proofbox}
+
+除了 Frobenius 范数，控制证明里还经常用另一种矩阵范数：诱导 \(2\)-范数（induced \(2\)-norm），也叫算子 \(2\)-范数（operator \(2\)-norm）。它不是直接看矩阵所有元素的平方和，而是看矩阵作为线性变换时，最多能把一个向量放大多少：
+\begin{equation}
+  \norm{\mat{B}}_2
+  =
+  \max_{\vect{u}\ne\vect{0}}
+  \frac{\norm{\mat{B}\vect{u}}}{\norm{\vect{u}}}.
+  \label{eq:induced-matrix-2-norm-definition}
+\end{equation}
+因此，对任意向量 \(\vect{u}\)，都有
+\begin{equation}
+  \norm{\mat{B}\vect{u}}
+  \le
+  \norm{\mat{B}}_2\norm{\vect{u}}.
+  \label{eq:induced-matrix-2-norm-bound}
+\end{equation}
+式 \eqref{eq:frobenius-norm-definition} 和式 \eqref{eq:induced-matrix-2-norm-definition} 都是矩阵范数，但含义不同：Frobenius 范数像是在量矩阵元素的整体大小；诱导 \(2\)-范数量的是矩阵对向量的最大放大能力。后面如果写 \(\norm{\mat{B}}_2\)，指的是诱导 \(2\)-范数；如果写 \(\norm{\mat{B}}_F\)，指的是 Frobenius 范数。
+
 这个结果在多维自适应控制里很方便。参数误差如果是一个矩阵 $\tilde{\mat{K}}$，就不能再简单写成一个标量平方；这时可以用
 \begin{equation}
   \operatorname{tr}(\tilde{\mat{K}}\transpose\tilde{\mat{K}})
   \label{eq:parameter-error-trace-energy}
 \end{equation}
-表示参数误差矩阵的整体大小。它为零当且仅当 $\tilde{\mat{K}}=\mat{0}$，否则严格为正。因此，在 Lyapunov 函数里，它可以扮演“矩阵参数误差能量”的角色。
+表示参数误差矩阵的整体大小。根据 Frobenius 范数的定义 \eqref{eq:frobenius-norm-definition}，
+\[
+  \operatorname{tr}(\tilde{\mat{K}}\transpose\tilde{\mat{K}})
+  =
+  \norm{\tilde{\mat{K}}}_F^2.
+\]
+它为零当且仅当 $\tilde{\mat{K}}=\mat{0}$，否则严格为正。因此，在 Lyapunov 函数里，它可以扮演“矩阵参数误差能量”的角色。
 
 \subsection{单位矩阵、零矩阵和逆矩阵}
 
@@ -981,22 +1212,16 @@ Lyapunov 函数通常是一个标量函数，但它的输入是向量。设
   \vect{x}\transpose\mat{B}\vect{u}.
 \end{equation}
 这个量既和状态有关，又和输入有关，直接处理不方便。一个基本估计是 Cauchy--Schwarz 不等式：
-\begin{equation}
-  \abs{\vect{x}\transpose\vect{y}}
-  \le
-  \norm{\vect{x}}\norm{\vect{y}}.
-  \label{eq:cauchy-schwarz}
-\end{equation}
-因此
+根据式 \eqref{eq:cauchy-schwarz}，
 \begin{equation}
   \abs{\vect{x}\transpose\mat{B}\vect{u}}
   \le
   \norm{\vect{x}}\norm{\mat{B}\vect{u}}
   \le
-  \norm{\mat{B}}\norm{\vect{x}}\norm{\vect{u}}.
+  \norm{\mat{B}}_2\norm{\vect{x}}\norm{\vect{u}}.
   \label{eq:cross-term-matrix-norm-bound}
 \end{equation}
-式 \eqref{eq:cross-term-matrix-norm-bound} 是由式 \eqref{eq:cauchy-schwarz} 推出的常见估计。这里 $\norm{\mat{B}}$ 表示矩阵范数。直观地说，它衡量矩阵最多能把一个向量放大多少。
+式 \eqref{eq:cross-term-matrix-norm-bound} 是由式 \eqref{eq:cauchy-schwarz} 和式 \eqref{eq:induced-matrix-2-norm-bound} 推出的常见估计。这里用的是诱导 \(2\)-范数 \(\norm{\mat{B}}_2\)，不是 Frobenius 范数 \(\norm{\mat{B}}_F\)。直观地说，\(\norm{\mat{B}}_2\) 衡量矩阵 \(\mat{B}\) 最多能把一个向量放大多少。
 
 另一个常用技巧是 Young 不等式。对任意 $\epsilon>0$，有
 \begin{equation}
@@ -1006,6 +1231,60 @@ Lyapunov 函数通常是一个标量函数，但它的输入是向量。设
   \label{eq:young-inequality}
 \end{equation}
 式 \eqref{eq:young-inequality} 的作用是把交叉项拆成两个平方项。控制证明中经常会出现“一个负的平方项加一个交叉项”的结构，Young 不等式可以把交叉项吸收到负项里，只要系数选择得合适。
+
+若 $a,b\ge0$，式 \eqref{eq:young-inequality} 的标量形式可以写成
+\begin{equation}
+  ab
+  \le
+  \frac{\epsilon}{2}a^2
+  +
+  \frac{1}{2\epsilon}b^2,
+  \qquad
+  \epsilon>0.
+  \label{eq:young-inequality-scalar}
+\end{equation}
+这个形式在估计扰动项时很常见。比如先得到 $\bar d\norm{\vect{x}}$，然后令 $a=\norm{\vect{x}}$、$b=\bar d$，就可以把它拆成一个状态平方项和一个常数项。
+
+如果交叉项来自两个矩阵，则可以把 Frobenius 内积的 Cauchy--Schwarz 不等式 \eqref{eq:frobenius-cauchy-schwarz} 和 Young 不等式结合起来。对任意 $\mat{A},\mat{B}\in\R^{m\times n}$ 和任意 $\epsilon>0$，
+\begin{equation}
+  2\abs{
+    \operatorname{tr}(\mat{A}\transpose\mat{B})
+  }
+  \le
+  \epsilon\norm{\mat{A}}_F^2
+  +
+  \frac{1}{\epsilon}\norm{\mat{B}}_F^2.
+  \label{eq:frobenius-young-inequality}
+\end{equation}
+这是式 \eqref{eq:young-inequality} 的矩阵参数版本。它的作用仍然一样：把矩阵交叉项拆成两个 Frobenius 范数平方。
+
+\begin{proofbox}
+证明式 \eqref{eq:frobenius-young-inequality}。由式 \eqref{eq:frobenius-cauchy-schwarz}，
+\begin{align}
+  2\abs{
+    \operatorname{tr}(\mat{A}\transpose\mat{B})
+  }
+  &\le
+  2\norm{\mat{A}}_F\norm{\mat{B}}_F.
+  \label{eq:frobenius-young-proof-first}
+\end{align}
+再对式 \eqref{eq:young-inequality-scalar} 取
+\[
+  a=\norm{\mat{A}}_F,
+  \qquad
+  b=\norm{\mat{B}}_F,
+\]
+得到
+\begin{align}
+  \norm{\mat{A}}_F\norm{\mat{B}}_F
+  &\le
+  \frac{\epsilon}{2}\norm{\mat{A}}_F^2
+  +
+  \frac{1}{2\epsilon}\norm{\mat{B}}_F^2.
+  \label{eq:frobenius-young-proof-second}
+\end{align}
+把式 \eqref{eq:frobenius-young-proof-second} 两边乘以 \(2\)，再和式 \eqref{eq:frobenius-young-proof-first} 合并，就得到式 \eqref{eq:frobenius-young-inequality}。
+\end{proofbox}
 
 矩阵不等式通常用 $\preceq$ 和 $\succeq$ 表示。比如
 \begin{equation}
