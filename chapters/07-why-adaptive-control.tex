@@ -184,7 +184,7 @@
 
 \section{自适应控制的基本结构}
 
-现在可以给出一个通俗的结构。一个自适应控制系统通常包含三个核心部分。
+现在可以给出一个更具体的结构。自适应控制不是在控制器旁边附加一句“参数会自动变”，而是在闭环系统里真的多放了一个动态模块。这个模块接收状态、参考信号和误差信号，计算参数应该往哪个方向改，然后把新的参数估计送回控制器。也就是说，自适应控制里至少同时存在两类动态：真实系统状态的动态，以及参数估计的动态。
 
 第一部分是被控对象（plant）。它是真实系统，可能含有未知参数：
 \begin{equation}
@@ -202,7 +202,7 @@
   \kappa(\vect{x},r,\hat{\theta}),
   \label{eq:adaptive-controller-general-form}
 \end{equation}
-其中 \(r\) 是参考信号（reference signal），\(\hat{\theta}\) 是参数估计。和固定控制器不同，式 \eqref{eq:adaptive-controller-general-form} 中的控制律会随着 \(\hat{\theta}\) 改变。
+其中 \(r\) 是参考信号（reference signal），\(\hat{\theta}\) 是参数估计。和固定控制器不同，式 \eqref{eq:adaptive-controller-general-form} 中的控制律会随着 \(\hat{\theta}\) 改变。这里的 \(\hat{\theta}\) 不是一个抽象标签，而是控制器实际使用的数值：如果控制器是模拟电路，它可以表现为某个节点电压或电容电压；如果控制器是数字程序，它就是内存里保存的一个变量。
 
 第三部分是参数更新律（parameter update law），也叫自适应律（adaptive law）。它根据误差信号调整参数估计：
 \begin{equation}
@@ -212,6 +212,39 @@
   \label{eq:adaptive-law-general-form}
 \end{equation}
 其中 \(e\) 是跟踪误差或调节误差，\(\Gamma>0\) 常被称为自适应增益（adaptation gain）。直观地说，\(\Gamma\) 决定参数估计对误差信息的反应强弱：\(\Gamma\) 越大，\(\hat{\theta}\) 通常更新得越快，但也可能更容易放大噪声和瞬态振荡；\(\Gamma\) 越小，更新更平缓，但适应未知参数的速度也会变慢。\(\Phi\) 表示用来更新参数的信号组合。此处只需要把 \(\Phi\) 理解为“由闭环信号组成的更新方向”；不同自适应控制方法的差别，很大程度上就体现在式 \eqref{eq:adaptive-law-general-form} 怎样设计。
+
+式 \eqref{eq:adaptive-law-general-form} 里的 \(\dot{\hat{\theta}}\) 容易让人误会。它不是说电路里有一个叫“参数更新率”的神秘元件，也不是简单的高电平或低电平开关。它的意思是：参数估计 \(\hat{\theta}\) 本身被当成一个随时间变化的状态量，而更新律规定这个状态量的变化速度。实现时，系统需要有一个能够存储 \(\hat{\theta}\) 的地方，再有一个能够把 \(\dot{\hat{\theta}}\) 积分成 \(\hat{\theta}\) 的机制。
+
+\begin{examplebox}[title=参数更新律在电路里是什么]
+假设某个简单自适应律写成
+\begin{equation}
+  \dot{\hat{\theta}}
+  =
+  -\gamma e\phi,
+  \label{eq:adaptive-law-simple-product}
+\end{equation}
+其中 \(\phi\) 是由系统状态或参考信号得到的回归信号（regressor）。如果用模拟电路实现，\(e\) 和 \(\phi\) 可以分别表示为两个电压信号 \(V_e\) 和 \(V_\phi\)。乘法器先产生与 \(e\phi\) 成比例的电压，再经过比例放大得到与 \(-\gamma e\phi\) 成比例的信号。这个信号送入积分器，积分器的输出电压就代表参数估计：
+\begin{equation}
+  V_{\hat{\theta}}(t)
+  =
+  K_\theta\hat{\theta}(t),
+  \label{eq:parameter-voltage-representation}
+\end{equation}
+其中 \(K_\theta\) 是把数学参数换成电压幅值的比例常数。于是“更新参数”在电路里就是让积分器输出电压慢慢升高或降低。这个电压再送回控制器，例如用乘法器生成 \(\hat{\theta}x\)，最后参与控制输入 \(u\) 的计算。
+
+如果用微控制器、DSP 或 FPGA 实现，情况更直观。传感器先把 \(x,r,e\) 采样成数字，程序计算 \(-\gamma e\phi\)，然后用离散时间近似
+\begin{equation}
+  \hat{\theta}_{k+1}
+  =
+  \hat{\theta}_k
+  -
+  T_s\gamma e_k\phi_k,
+  \label{eq:adaptive-law-digital-update}
+\end{equation}
+其中 \(T_s\) 是采样周期。这里的 \(\hat{\theta}_k\) 就是寄存器或内存中的数字。下一次计算控制输入时，程序直接使用这个新的 \(\hat{\theta}_{k+1}\)。所以在数字实现里，参数更新律就是一段周期性运行的计算和赋值。
+\end{examplebox}
+
+从这个角度看，参数更新律和普通控制律的区别很清楚。控制律直接产生 \(u\)，作用在被控对象上；参数更新律不直接作用在对象上，而是改变控制器内部使用的参数。它慢慢改变控制器的形状，再通过控制器间接改变 \(u\)。因此，自适应控制不是“误差一大就切换高低电平”，而是“误差通过积分慢慢改变控制器参数”。在实际系统里，这个积分过程可以由电容电压完成，也可以由数字变量完成。
 
 \begin{figure}[H]
   \centering

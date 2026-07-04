@@ -230,37 +230,88 @@
 
 前面一直在说：标准 MRAC 的 Lyapunov 推导本身没有错，问题在于它依赖的模型太干净。Rohrs、Valavani、Athans 和 Stein 提出的经典反例，正是为了把这个问题讲清楚 \cite{rohrs1982robustness}。这个反例的意义不是提出一个新的控制器，而是指出一个很不舒服的事实：一个在理想模型下可以证明稳定的自适应控制算法，放到带有未建模动态的真实系统上，可能会变得不稳定。
 
-为了看清楚这个问题，先写一个最小的标量版本。它不是从零开始的新模型，而是第八章一阶 MRAC 例子的简化版本。第八章中，一阶参考模型写成式 \eqref{eq:first-order-reference-model} 或式 \eqref{eq:first-order-mrac-reference-model}：
+为了看清楚这个问题，先从第八章的一阶 MRAC 例子里抽出一个最小标量版本。第八章的一阶参考模型写成式 \eqref{eq:first-order-reference-model} 或式 \eqref{eq:first-order-mrac-reference-model}：
 \[
   \dot x_m=-a_m x_m+b_m r,
   \qquad
   a_m>0.
 \]
-这里为了让符号更短，取 \(b_m=1\)，并把第八章中的 \(-a_m\) 重新记成这里的 \(a_m\)。因此这里会写
+这里的 \(a_m\) 是正数，它表示参考模型希望误差衰减得多快；真正让参考模型稳定的是前面的负号 \(-a_mx_m\)。Rohrs 反例要讨论的不是参考输入通道的比例 \(b_m\)，而是标准自适应律遇到未建模动态时会发生什么。因此本节把 \(b_m\) 固定为 1，并把真实对象的状态记作 \(x_p\)。于是参考模型写成
 \[
-  \dot x_m=a_m x_m+r,
+  \dot x_m=-a_m x_m+r,
   \qquad
-  a_m<0.
+  a_m>0.
 \]
-这两个写法表达的是同一件事：参考模型本身稳定。第八章的误差定义是式 \eqref{eq:first-order-mrac-error}，即 \(e=x-x_m\)；这里真实对象的状态记作 \(x_p\)，所以相应写成 \(e=x_p-x_m\)。第八章的自适应控制律是式 \eqref{eq:first-order-mrac-adaptive-control}，即用可调参数乘以状态和参考输入；这里为了只暴露 Rohrs 反例的核心，把参考输入通道固定成 1，只留下一个可调参数 \(\hat\theta\) 乘以 \(x_p\)。
+第八章的误差定义是式 \eqref{eq:first-order-mrac-error}，即 \(e=x-x_m\)。现在状态从 \(x\) 改记为 \(x_p\)，所以误差相应写成
+\[
+  e=x_p-x_m.
+\]
+下面把这个最小版本的名义对象、参考模型、控制律和自适应律依次写出来。
 
-在这个简化版本里，名义设计时，我们以为真实对象是一阶系统
+名义设计时，控制器以为真实对象是一阶系统
 \begin{equation}
   \dot x_p
   =
   a_p x_p+u,
   \label{eq:rohrs-nominal-plant}
 \end{equation}
-其中 \(a_p\) 未知。参考模型取为
+其中 \(a_p\) 未知。参考模型就是上面从第八章简化得到的
 \begin{equation}
   \dot x_m
   =
-  a_m x_m+r,
+  -a_m x_m+r,
   \qquad
-  a_m<0.
+  a_m>0.
   \label{eq:rohrs-reference-model}
 \end{equation}
-控制律沿用第八章式 \eqref{eq:first-order-mrac-adaptive-control} 的思想：用在线更新的参数乘以系统状态，再加上参考输入。第八章里有两个可调参数 \(\hat k_x\) 和 \(\hat k_r\)；这里为了只看 Rohrs 反例的核心，把参考输入通道固定成 1，只保留状态通道的一个估计参数 \(\hat\theta\)。自适应律则对应第八章式 \eqref{eq:first-order-mrac-adaptive-laws} 中的状态通道更新律；这里先假设输入方向为正，所以不再写 \(\sigma_b\)。于是取最基本的形式：
+控制律沿用第八章式 \eqref{eq:first-order-mrac-adaptive-control} 的思想。第八章的一阶 MRAC 控制律写成
+\[
+  u
+  =
+  \hat k_x x+\hat k_r r.
+\]
+它的意思是：用一个在线更新的参数乘以系统状态，再用另一个在线更新的参数乘以参考输入。Rohrs 反例这里不需要同时保留两个通道。为了只看未建模动态造成的麻烦，把第八章公式作如下简化：
+\[
+  x\ \longrightarrow\ x_p,
+  \qquad
+  \hat k_x\ \longrightarrow\ \hat\theta,
+  \qquad
+  \hat k_r=1.
+\]
+于是第八章的控制律就变成
+\[
+  u
+  =
+  \hat\theta x_p+r.
+\]
+
+自适应律也从第八章式 \eqref{eq:first-order-mrac-adaptive-laws} 来。第八章对应的两个更新律是
+\[
+  \dot{\hat k}_x
+  =
+  -\gamma_x\sigma_b e x,
+  \qquad
+  \dot{\hat k}_r
+  =
+  -\gamma_r\sigma_b e r.
+\]
+这里已经把参考输入通道固定为 \(\hat k_r=1\)，所以不再更新 \(\hat k_r\)，只保留状态通道。再令
+\[
+  x\ \longrightarrow\ x_p,
+  \qquad
+  \hat k_x\ \longrightarrow\ \hat\theta,
+  \qquad
+  \gamma_x\ \longrightarrow\ \gamma,
+  \qquad
+  \sigma_b=1,
+\]
+就得到
+\[
+  \dot{\hat\theta}
+  =
+  -\gamma e x_p.
+\]
+因此本节取最基本的形式：
 \begin{equation}
   u
   =
@@ -279,7 +330,7 @@
 \begin{equation}
   \theta^\star
   =
-  a_m-a_p,
+  -a_m-a_p,
   \qquad
   \tilde\theta
   =
@@ -302,13 +353,13 @@
   &=
   (a_p x_p+u)
   -
-  (a_m x_m+r)
+  (-a_m x_m+r)
   \notag\\
   &=
-  a_p x_p+\hat\theta x_p+r-a_m x_m-r
+  a_p x_p+\hat\theta x_p+r+a_m x_m-r
   \notag\\
   &=
-  (a_p+\hat\theta)x_p-a_m x_m.
+  (a_p+\hat\theta)x_p+a_m x_m.
   \label{eq:rohrs-nominal-error-raw}
 \end{align}
 由式 \eqref{eq:rohrs-ideal-parameter} 可知
@@ -317,32 +368,32 @@
   =
   \theta^\star+\tilde\theta
   =
-  a_m-a_p+\tilde\theta.
+  -a_m-a_p+\tilde\theta.
 \]
 因此
 \begin{align}
   a_p+\hat\theta
   &=
-  a_p+(a_m-a_p+\tilde\theta)
+  a_p+(-a_m-a_p+\tilde\theta)
   \notag\\
   &=
-  a_m+\tilde\theta.
+  -a_m+\tilde\theta.
   \label{eq:rohrs-ap-theta-combine}
 \end{align}
 把式 \eqref{eq:rohrs-ap-theta-combine} 代入式 \eqref{eq:rohrs-nominal-error-raw}，得到
 \begin{align}
   \dot e
   &=
-  (a_m+\tilde\theta)x_p-a_m x_m
+  (-a_m+\tilde\theta)x_p+a_m x_m
   \notag\\
   &=
-  a_m x_p-a_m x_m+\tilde\theta x_p
+  -a_m x_p+a_m x_m+\tilde\theta x_p
   \notag\\
   &=
-  a_m(x_p-x_m)+\tilde\theta x_p
+  -a_m(x_p-x_m)+\tilde\theta x_p
   \notag\\
   &=
-  a_m e+\tilde\theta x_p.
+  -a_m e+\tilde\theta x_p.
   \label{eq:rohrs-nominal-error-equation}
 \end{align}
 这就是标准 MRAC 最喜欢的结构：未知项只以 \(\tilde\theta x_p\) 的形式出现。
@@ -366,28 +417,28 @@
   \frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}
   \notag\\
   &=
-  e(a_m e+\tilde\theta x_p)
+  e(-a_m e+\tilde\theta x_p)
   +
   \frac{1}{\gamma}\tilde\theta(-\gamma e x_p)
   \notag\\
   &=
-  a_m e^2+\tilde\theta e x_p-\tilde\theta e x_p
+  -a_m e^2+\tilde\theta e x_p-\tilde\theta e x_p
   \notag\\
   &=
-  a_m e^2
+  -a_m e^2
   \le 0.
   \label{eq:rohrs-nominal-vdot}
 \end{align}
 这就是理想证明成立的原因：自适应律 \(\dot{\hat\theta}=-\gamma e x_p\) 刚好抵消了误差方程里的 \(\tilde\theta x_p\) 交叉项。
 
-Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 改成“名义一阶对象加一个输入端未建模动态”。也就是说，控制器给出的 \(u\) 并不直接等于进入一阶对象的真实输入；真实输入多了一个由未建模动态产生的项 \(\eta\)：
+Rohrs 反例的关键，是承认真实对象通常没有模型里那么干净。控制器以为自己面对的是式 \eqref{eq:rohrs-nominal-plant} 这样的一阶对象，但真实系统里可能还藏着一个很小的环节。例如执行器、电机驱动、电路滤波、电感电容效应，或者传感器内部的动态，都可能没有被写进控制器设计里。于是控制器给出的 \(u\) 进入真实系统以后，不只是直接作用到 \(x_p\) 上，还会先激发这个隐藏环节。这个隐藏环节再产生一个额外影响 \(\eta\)，一起进入 \(x_p\) 的方程：
 \begin{equation}
   \dot x_p
   =
   a_p x_p+u+\eta.
   \label{eq:rohrs-actual-plant}
 \end{equation}
-这个 \(\eta\) 不是任意写出来的扰动，而是由一个稳定但没有放进控制器设计里的动态系统产生：
+这里的 \(\eta\) 不是随手加上的外部噪声。它更像真实系统里“没画进图纸的一小块电路或机械环节”的输出。为了把这件事数学化，可以把这个隐藏环节写成
 \begin{equation}
   \dot{\vect x}_\eta
   =
@@ -400,7 +451,7 @@ Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 
   \mat A_\eta\ \text{Hurwitz}.
   \label{eq:rohrs-unmodeled-dynamics}
 \end{equation}
-注意这里的 \(\mat A_\eta\) 是 Hurwitz，所以未建模动态本身是稳定的。如果单独看式 \eqref{eq:rohrs-unmodeled-dynamics}，它不像一个会自己发散的系统。真正危险的是：它没有出现在控制器设计里，却会被控制输入 \(u\) 激发，然后又通过 \(\eta\) 回到 \(x_p\) 的方程里。
+这三个式子的意思很直观：\(u\) 先进入这个隐藏环节，使内部状态 \(\vect x_\eta\) 发生变化；然后 \(\vect x_\eta\) 经过输出关系变成 \(\eta\)；最后 \(\eta\) 回到式 \eqref{eq:rohrs-actual-plant}，影响主系统 \(x_p\)。这里特别强调 \(\mat A_\eta\) 是 Hurwitz，是为了说明这个隐藏环节本身并不是一个会自己爆炸的坏系统。单独看它，它是稳定的。危险的地方在于：它虽然稳定，却没有出现在控制器设计里；而自适应控制器又会不断改变 \(u\)。这样一来，一个原本很小、很稳定的隐藏环节，也可能在自适应闭环里被反复激发，并通过 \(\eta\) 改变误差信号。
 
 \begin{proofbox}
 现在重新推导误差方程。仍然从
@@ -413,30 +464,30 @@ Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 
   &=
   (a_p x_p+u+\eta)
   -
-  (a_m x_m+r)
+  (-a_m x_m+r)
   \notag\\
   &=
-  a_p x_p+\hat\theta x_p+r+\eta-a_m x_m-r
+  a_p x_p+\hat\theta x_p+r+\eta+a_m x_m-r
   \notag\\
   &=
-  (a_p+\hat\theta)x_p-a_m x_m+\eta.
+  (a_p+\hat\theta)x_p+a_m x_m+\eta.
   \label{eq:rohrs-actual-error-raw}
 \end{align}
 由式 \eqref{eq:rohrs-ap-theta-combine}，有
 \[
-  a_p+\hat\theta=a_m+\tilde\theta.
+  a_p+\hat\theta=-a_m+\tilde\theta.
 \]
 所以
 \begin{align}
   \dot e
   &=
-  (a_m+\tilde\theta)x_p-a_m x_m+\eta
+  (-a_m+\tilde\theta)x_p+a_m x_m+\eta
   \notag\\
   &=
-  a_m(x_p-x_m)+\tilde\theta x_p+\eta
+  -a_m(x_p-x_m)+\tilde\theta x_p+\eta
   \notag\\
   &=
-  a_m e+\tilde\theta x_p+\eta.
+  -a_m e+\tilde\theta x_p+\eta.
   \label{eq:rohrs-actual-error-equation}
 \end{align}
 和名义误差方程 \eqref{eq:rohrs-nominal-error-equation} 相比，唯一多出来的就是 \(\eta\)。但这个多出来的项正好不是参数误差项，标准自适应律没有办法把它代数抵消掉。
@@ -451,18 +502,18 @@ Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 
   \frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}
   \notag\\
   &=
-  e(a_m e+\tilde\theta x_p+\eta)
+  e(-a_m e+\tilde\theta x_p+\eta)
   +
   \frac{1}{\gamma}\tilde\theta(-\gamma e x_p)
   \notag\\
   &=
-  a_m e^2+\tilde\theta e x_p+e\eta-\tilde\theta e x_p
+  -a_m e^2+\tilde\theta e x_p+e\eta-\tilde\theta e x_p
   \notag\\
   &=
-  a_m e^2+e\eta.
+  -a_m e^2+e\eta.
   \label{eq:rohrs-actual-vdot}
 \end{align}
-到这里，问题已经数学化地暴露出来了。因为 \(a_m<0\)，第一项 \(a_m e^2\) 是我们想要的负项；但第二项 \(e\eta\) 没有固定符号。若某些时刻 \(e\eta>0\)，它会把 \(\dot V\) 往上推。若这个正项长期抵消掉负项，原来的结论 \(\dot V\le 0\) 就不再成立。
+到这里，问题已经数学化地暴露出来了。因为 \(a_m>0\)，第一项 \(-a_m e^2\) 是我们想要的负项；但第二项 \(e\eta\) 没有固定符号。若某些时刻 \(e\eta>0\)，它会把 \(\dot V\) 往上推。若这个正项长期抵消掉负项，原来的结论 \(\dot V\le 0\) 就不再成立。
 
 更关键的是，\(\eta\) 不是外部给定的小信号，而是由控制输入 \(u\) 经过式 \eqref{eq:rohrs-unmodeled-dynamics} 产生的。把控制律 \eqref{eq:rohrs-standard-adaptive-law} 代入未建模动态，可以直接在时域看到这一点：
 \begin{align}
@@ -503,7 +554,7 @@ Rohrs 反例的关键，是把真实对象从式 \eqref{eq:rohrs-nominal-plant} 
 \begin{examplebox}[title=这个反例到底反了什么]
 Rohrs 反例不是在说“有未建模动态就一定不稳定”。它反驳的是一个更天真的想法：既然名义系统有 Lyapunov 证明，而且未建模动态本身稳定又很小，那么闭环应该自动没事。上面的推导说明，问题不在 \(\eta\) 单独有多大，而在于 \(\eta\) 出现在
 \[
-  \dot V=a_m e^2+e\eta
+  \dot V=-a_m e^2+e\eta
 \]
 里，并且 \(\eta\) 又由 \(u=\hat\theta x_p+r\) 生成。自适应律会不断改变 \(\hat\theta\)，这会改变 \(u\)，进而改变未建模动态的输出 \(\eta\)。所以“小动态”通过自适应回路被反复喂回系统，可能变成大问题。
 \end{examplebox}
