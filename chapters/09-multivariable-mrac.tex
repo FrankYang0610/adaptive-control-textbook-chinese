@@ -1,0 +1,849 @@
+\chapter{线性系统的多维 MRAC}
+
+第八章用一阶系统说明了 MRAC 的基本逻辑：先规定参考模型，再定义跟踪误差，然后通过 Lyapunov 函数选择自适应律。那一章只有一个状态、一个输入和一个参考信号，所以很多公式都是标量形式。本章直接进入多维线性系统：状态、控制输入和参考输入都可以是向量。
+
+多维并不是把一维公式写得更复杂，而是更接近真实系统。一个机械臂可能有多个关节，一个飞行器可能有位置、速度和姿态，一个电路可能有多个电容电压和电感电流。这些量同时变化，相互影响。用向量和矩阵写系统，是为了把这种相互影响统一表达出来。
+
+本章仍然先讨论一个干净的情形：真实系统是线性的，状态可以测量，输入矩阵已知，未知性主要体现在系统矩阵和理想反馈参数中。后面进入鲁棒自适应控制时，再讨论扰动、噪声、未建模动态和参数漂移等更复杂的问题。
+
+\section{多维线性系统}
+
+考虑真实系统
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}\vect{u},
+  \label{eq:multi-mrac-plant}
+\end{equation}
+其中
+\[
+  \vect{x}\in\R^n,\qquad
+  \vect{u}\in\R^m.
+\]
+这里 \(\vect{x}\) 是状态向量，\(\vect{u}\) 是控制输入向量，\(\mat{A}_\star\in\R^{n\times n}\) 是未知系统矩阵，\(\mat{B}\in\R^{n\times m}\) 是已知输入矩阵。
+
+状态向量可以写成
+\[
+  \vect{x}
+  =
+  \begin{bmatrix}
+    x_1\\
+    x_2\\
+    \vdots\\
+    x_n
+  \end{bmatrix}.
+\]
+控制输入也可以有多个分量：
+\[
+  \vect{u}
+  =
+  \begin{bmatrix}
+    u_1\\
+    u_2\\
+    \vdots\\
+    u_m
+  \end{bmatrix}.
+\]
+矩阵 \(\mat{A}_\star\) 描述状态之间怎样相互影响，矩阵 \(\mat{B}\) 描述不同控制输入怎样作用到系统状态上。
+
+\begin{examplebox}
+一个二关节机械臂可以有两个控制输入：第一个电机给第一个关节施加力矩，第二个电机给第二个关节施加力矩。此时控制输入可以写成
+\[
+  \vect{u}
+  =
+  \begin{bmatrix}
+    \tau_1\\
+    \tau_2
+  \end{bmatrix}.
+\]
+状态则可能包含两个关节角和两个角速度：
+\[
+  \vect{x}
+  =
+  \begin{bmatrix}
+    q_1\\
+    q_2\\
+    \dot q_1\\
+    \dot q_2
+  \end{bmatrix}.
+\]
+这时用一个标量 \(x\) 或一个标量 \(u\) 已经不够了。系统自然需要向量和矩阵来描述。
+\end{examplebox}
+
+第八章的一阶模型
+\[
+  \dot{x}=a_\star x+b_\star u
+\]
+可以看成式 \eqref{eq:multi-mrac-plant} 的特殊情况：\(n=1\)，\(m=1\)。本章讨论的是一般的 \(n\) 维状态和 \(m\) 维控制输入。
+
+\section{多维参考模型}
+
+多维 MRAC 的参考模型写成
+\begin{equation}
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m
+  +
+  \mat{B}_m\vect{r},
+  \label{eq:multi-mrac-reference-model}
+\end{equation}
+其中
+\[
+  \vect{x}_m\in\R^n,\qquad
+  \vect{r}\in\R^p.
+\]
+这里 \(\vect{x}_m\) 是参考模型状态，\(\vect{r}\) 是参考输入向量，\(\mat{A}_m\in\R^{n\times n}\)，\(\mat{B}_m\in\R^{n\times p}\)。
+
+参考输入 \(\vect{r}\) 可以包含多个命令。例如，一个系统可能同时希望跟踪位置命令和姿态命令；一个机械臂可能同时有多个关节目标。参考模型把这些命令转化成一条多维理想轨迹 \(\vect{x}_m(t)\)。
+
+参考模型必须稳定，所以要求 \(\mat{A}_m\) 是 Hurwitz 矩阵。当 \(\vect{r}=\vect{0}\) 时，参考模型变成
+\begin{equation}
+  \dot{\vect{x}}_m=\mat{A}_m\vect{x}_m.
+\end{equation}
+根据第六章的结论，\(\mat{A}_m\) Hurwitz 意味着 \(\vect{x}_m(t)\) 会衰减到零。也就是说，参考模型本身代表一个稳定的期望闭环行为。
+
+定义跟踪误差
+\begin{equation}
+  \vect{e}
+  =
+  \vect{x}-\vect{x}_m.
+  \label{eq:multi-mrac-tracking-error}
+\end{equation}
+MRAC 的目标是让 \(\vect{e}(t)\to\vect{0}\)，也就是让真实状态 \(\vect{x}(t)\) 逐渐跟上参考状态 \(\vect{x}_m(t)\)。
+
+\section{理想反馈和匹配条件}
+
+如果系统参数完全已知，可以尝试选择一个理想控制律
+\begin{equation}
+  \vect{u}^\star
+  =
+  \mat{K}_x^\star\vect{x}
+  +
+  \mat{K}_r^\star\vect{r},
+  \label{eq:multi-mrac-ideal-control}
+\end{equation}
+其中
+\[
+  \mat{K}_x^\star\in\R^{m\times n},
+  \qquad
+  \mat{K}_r^\star\in\R^{m\times p}.
+\]
+因为 \(\vect{u}^\star\in\R^m\)，所以 \(\mat{K}_x^\star\vect{x}\) 和 \(\mat{K}_r^\star\vect{r}\) 都必须是 \(m\) 维向量。这就是维度约束给出的自然形式。
+
+把式 \eqref{eq:multi-mrac-ideal-control} 代入真实系统 \eqref{eq:multi-mrac-plant}，得到
+\begin{align}
+  \dot{\vect{x}}
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}
+  \left(
+    \mat{K}_x^\star\vect{x}
+    +
+    \mat{K}_r^\star\vect{r}
+  \right) \notag\\
+  &=
+  \left(
+    \mat{A}_\star+\mat{B}\mat{K}_x^\star
+  \right)\vect{x}
+  +
+  \mat{B}\mat{K}_r^\star\vect{r}.
+\end{align}
+如果希望理想闭环和参考模型 \eqref{eq:multi-mrac-reference-model} 一致，就需要
+\begin{equation}
+  \mat{A}_\star+\mat{B}\mat{K}_x^\star
+  =
+  \mat{A}_m,
+  \qquad
+  \mat{B}\mat{K}_r^\star
+  =
+  \mat{B}_m.
+  \label{eq:multi-mrac-matching-condition}
+\end{equation}
+这就是多维 MRAC 的匹配条件（matching condition）。
+
+匹配条件不是一个小技术细节，而是在说：真实系统能不能通过某个理想反馈变成参考模型。如果控制输入影响不到某些方向，而参考模型却要求这些方向也被改变，那么这样的匹配就不可能成立。因此，MRAC 的推导通常要先假设存在满足式 \eqref{eq:multi-mrac-matching-condition} 的理想参数。
+
+\section{自适应控制律和误差方程}
+
+实际中 \(\mat{A}_\star\) 未知，所以理想参数 \(\mat{K}_x^\star,\mat{K}_r^\star\) 也未知。MRAC 用在线估计值代替它们：
+\begin{equation}
+  \vect{u}
+  =
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \hat{\mat{K}}_r\vect{r}.
+  \label{eq:multi-mrac-adaptive-control}
+\end{equation}
+定义参数误差
+\begin{equation}
+  \tilde{\mat{K}}_x
+  =
+  \hat{\mat{K}}_x-\mat{K}_x^\star,
+  \qquad
+  \tilde{\mat{K}}_r
+  =
+  \hat{\mat{K}}_r-\mat{K}_r^\star.
+  \label{eq:multi-mrac-parameter-errors}
+\end{equation}
+把控制律 \eqref{eq:multi-mrac-adaptive-control} 代入真实系统，并利用匹配条件 \eqref{eq:multi-mrac-matching-condition}，可以得到误差方程：
+\begin{equation}
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+  \label{eq:multi-mrac-error-dynamics}
+\end{equation}
+
+\begin{proofbox}
+由 \(\vect{e}=\vect{x}-\vect{x}_m\) 可知
+\begin{equation}
+  \dot{\vect{e}}
+  =
+  \dot{\vect{x}}-\dot{\vect{x}}_m.
+\end{equation}
+先把自适应控制律 \eqref{eq:multi-mrac-adaptive-control} 代入真实系统 \eqref{eq:multi-mrac-plant}：
+\begin{align}
+  \dot{\vect{x}}
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}
+  \left(
+    \hat{\mat{K}}_x\vect{x}
+    +
+    \hat{\mat{K}}_r\vect{r}
+  \right) \notag\\
+  &=
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}
+  \left(
+    \mat{K}_x^\star+\tilde{\mat{K}}_x
+  \right)\vect{x}
+  +
+  \mat{B}
+  \left(
+    \mat{K}_r^\star+\tilde{\mat{K}}_r
+  \right)\vect{r} \notag\\
+  &=
+  \left(
+    \mat{A}_\star+\mat{B}\mat{K}_x^\star
+  \right)\vect{x}
+  +
+  \mat{B}\mat{K}_r^\star\vect{r}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+\end{align}
+根据匹配条件 \eqref{eq:multi-mrac-matching-condition}，
+\[
+  \mat{A}_\star+\mat{B}\mat{K}_x^\star=\mat{A}_m,
+  \qquad
+  \mat{B}\mat{K}_r^\star=\mat{B}_m,
+\]
+所以
+\begin{equation}
+  \dot{\vect{x}}
+  =
+  \mat{A}_m\vect{x}
+  +
+  \mat{B}_m\vect{r}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+\end{equation}
+参考模型满足
+\begin{equation}
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m+\mat{B}_m\vect{r}.
+\end{equation}
+两式相减，得到
+\begin{align}
+  \dot{\vect{e}}
+  &=
+  \dot{\vect{x}}-\dot{\vect{x}}_m \notag\\
+  &=
+  \left(
+    \mat{A}_m\vect{x}
+    +
+    \mat{B}_m\vect{r}
+    +
+    \mat{B}\tilde{\mat{K}}_x\vect{x}
+    +
+    \mat{B}\tilde{\mat{K}}_r\vect{r}
+  \right)
+  -
+  \left(
+    \mat{A}_m\vect{x}_m+\mat{B}_m\vect{r}
+  \right) \notag\\
+  &=
+  \mat{A}_m(\vect{x}-\vect{x}_m)
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r} \notag\\
+  &=
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+\end{align}
+这就是式 \eqref{eq:multi-mrac-error-dynamics}。
+\end{proofbox}
+
+这个误差方程是第九章的核心。它和一阶误差方程 \eqref{eq:first-order-mrac-error-dynamics} 完全同构：第一项 \(\mat{A}_m\vect{e}\) 来自稳定参考模型，后两项来自参数误差。若 \(\tilde{\mat{K}}_x=\mat{0}\) 且 \(\tilde{\mat{K}}_r=\mat{0}\)，误差系统就退化为
+\begin{equation}
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}.
+\end{equation}
+由于 \(\mat{A}_m\) 是 Hurwitz，误差会衰减到零。因此，多维自适应律要做的事情仍然是处理参数误差项。
+
+\section{矩阵形式的 Lyapunov 设计}
+
+第八章的一阶系统里，误差 \(e\) 是一个数，所以用 \(e^2\) 表示误差能量非常自然。也可以换一种角度看：一维情形的 \(e^2\) 其实就是
+\begin{equation}
+  e^2=e\cdot 1\cdot e.
+\end{equation}
+这里中间的 \(1\) 没有什么可设计的，因为一维只有一个方向。
+
+到了多维系统，误差 \(\vect{e}\) 是向量，情况就不只是“一个数变大还是变小”了。不同方向上的误差可能衰减速度不同，也可能通过系统矩阵互相耦合。最朴素的选择当然是 \(\vect{e}\transpose\vect{e}\)，它等于所有误差分量的平方和；但这个选择相当于固定使用单位矩阵 \(\mat{I}\) 来度量误差：
+\begin{equation}
+  \vect{e}\transpose\vect{e}
+  =
+  \vect{e}\transpose\mat{I}\vect{e}.
+\end{equation}
+现在先不看参数误差项，只看理想情况下的误差系统
+\begin{equation}
+  \dot{\vect{e}}=\mat{A}_m\vect{e}.
+\end{equation}
+如果直接选
+\begin{equation}
+  V_0=\vect{e}\transpose\vect{e},
+\end{equation}
+那么沿着 \(\dot{\vect{e}}=\mat{A}_m\vect{e}\) 求导，有
+\begin{equation}
+\begin{aligned}
+  \dot V_0
+  &=
+  \dot{\vect{e}}\transpose\vect{e}
+  +
+  \vect{e}\transpose\dot{\vect{e}}\\
+  &=
+  (\mat{A}_m\vect{e})\transpose\vect{e}
+  +
+  \vect{e}\transpose\mat{A}_m\vect{e}\\
+  &=
+  \vect{e}\transpose\mat{A}_m\transpose\vect{e}
+  +
+  \vect{e}\transpose\mat{A}_m\vect{e}\\
+  &=
+  \vect{e}\transpose
+  (\mat{A}_m\transpose+\mat{A}_m)
+  \vect{e}.
+\end{aligned}
+  \label{eq:identity-energy-derivative}
+\end{equation}
+所以，若想从 \(V_0=\vect{e}\transpose\vect{e}\) 直接得到 \(\dot V_0<0\)，就需要
+\begin{equation}
+  \mat{A}_m\transpose+\mat{A}_m<0.
+\end{equation}
+但 \(\mat{A}_m\) 是 Hurwitz 并不保证这个条件成立。Hurwitz 只说明系统最终会衰减；它不一定说明用普通欧几里得长度 \(\vect{e}\transpose\vect{e}\) 来观察时，每一瞬间都能看到严格下降。因此，固定使用单位矩阵 \(\mat{I}\) 有时不够灵活。
+
+因此，多维 Lyapunov 设计通常不把误差能量写成固定的 \(\vect{e}\transpose\vect{e}\)，而是写成带权重的二次型
+\begin{equation}
+  \vect{e}\transpose\mat{P}\vect{e}.
+  \label{eq:multi-mrac-weighted-error-energy}
+\end{equation}
+这里要特别注意因果顺序。第一步不是先猜 \(\mat{P}\)，而是先设计参考模型，让 \(\mat{A}_m\) 成为 Hurwitz 矩阵。第二步，选择一个正定矩阵 \(\mat{Q}>0\)，用它指定我们希望 Lyapunov 导数最后出现的下降形式
+\begin{equation}
+  \dot V
+  \sim
+  -\vect{e}\transpose\mat{Q}\vect{e}.
+\end{equation}
+最常见、最简单的选择是 \(\mat{Q}=\mat{I}\)。第三步，才根据已经确定的 \(\mat{A}_m\) 和已经选好的 \(\mat{Q}\)，去解 Lyapunov 方程，得到对应的 \(\mat{P}\)。
+
+也就是说，\(\mat{Q}\) 是我们先指定的下降权重，\(\mat{P}\) 是为了配合 \(\mat{A}_m\) 和 \(\mat{Q}\) 解出来的能量权重。由于 \(\mat{A}_m\) 是 Hurwitz，根据第六章的 Lyapunov 方程结论，对任意给定的 \(\mat{Q}>0\)，存在唯一的对称正定矩阵 \(\mat{P}>0\) 满足
+\begin{equation}
+  \mat{A}_m\transpose\mat{P}
+  +
+  \mat{P}\mat{A}_m
+  =
+  -\mat{Q}.
+  \label{eq:multi-mrac-lyapunov-equation}
+\end{equation}
+\(\mat{P}>0\) 保证式 \eqref{eq:multi-mrac-weighted-error-energy} 是真正的误差能量，只有 \(\vect{e}=\vect{0}\) 时才为零；而式 \eqref{eq:multi-mrac-lyapunov-equation} 保证这个误差能量的导数中会出现我们事先选好的 \(-\vect{e}\transpose\mat{Q}\vect{e}\)。
+
+\begin{proofbox}[title=回顾证明]
+这里简单回顾为什么给定 Hurwitz 矩阵 \(\mat{A}_m\) 和任意 \(\mat{Q}>0\) 后，可以得到满足式 \eqref{eq:multi-mrac-lyapunov-equation} 的 \(\mat{P}>0\)。如果 \(\mat{A}_m\) 是 Hurwitz，则矩阵指数 \(e^{\mat{A}_m t}\) 会随 \(t\to\infty\) 衰减。因此，对这个已经选好的 \(\mat{Q}\)，可以定义
+\begin{equation}
+  \mat{P}
+  =
+  \int_0^\infty
+  e^{\mat{A}_m\transpose t}
+  \mat{Q}
+  e^{\mat{A}_m t}
+  \,\dd t.
+  \label{eq:multi-mrac-p-integral-review}
+\end{equation}
+由于 \(e^{\mat{A}_m t}\) 衰减，上面的积分是有限的。又因为 \(\mat{Q}\) 是对称正定矩阵，所以 \(\mat{P}\) 也是对称矩阵。并且对任意 \(\vect{z}\ne\vect{0}\)，
+\begin{equation}
+\begin{aligned}
+  \vect{z}\transpose\mat{P}\vect{z}
+  &=
+  \int_0^\infty
+  \vect{z}\transpose
+  e^{\mat{A}_m\transpose t}
+  \mat{Q}
+  e^{\mat{A}_m t}
+  \vect{z}
+  \,\dd t\\
+  &=
+  \int_0^\infty
+  (e^{\mat{A}_m t}\vect{z})\transpose
+  \mat{Q}
+  (e^{\mat{A}_m t}\vect{z})
+  \,\dd t
+  >
+  0.
+\end{aligned}
+\end{equation}
+所以 \(\mat{P}>0\)。
+
+最后验证 \(\mat{P}\) 满足 Lyapunov 方程。由乘积求导法则，
+\begin{equation}
+\begin{aligned}
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\mat{A}_m\transpose t}
+    \mat{Q}
+    e^{\mat{A}_m t}
+  \right)
+  &=
+  \mat{A}_m\transpose
+  e^{\mat{A}_m\transpose t}
+  \mat{Q}
+  e^{\mat{A}_m t}\\
+  &\quad+
+  e^{\mat{A}_m\transpose t}
+  \mat{Q}
+  e^{\mat{A}_m t}
+  \mat{A}_m .
+\end{aligned}
+\end{equation}
+对上式从 \(0\) 到 \(\infty\) 积分，左边给出
+\begin{equation}
+\begin{aligned}
+  \int_0^\infty
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\mat{A}_m\transpose t}
+    \mat{Q}
+    e^{\mat{A}_m t}
+  \right)
+  \,\dd t
+  &=
+  \left.
+  e^{\mat{A}_m\transpose t}
+  \mat{Q}
+  e^{\mat{A}_m t}
+  \right|_0^\infty\\
+  &=
+  \mat{0}-\mat{Q}\\
+  &=
+  -\mat{Q}.
+\end{aligned}
+\end{equation}
+右边则正好是
+\begin{equation}
+  \mat{A}_m\transpose\mat{P}
+  +
+  \mat{P}\mat{A}_m.
+\end{equation}
+因此
+\begin{equation}
+  \mat{A}_m\transpose\mat{P}
+  +
+  \mat{P}\mat{A}_m
+  =
+  -\mat{Q}.
+\end{equation}
+这就是式 \eqref{eq:multi-mrac-lyapunov-equation} 的来源。
+\end{proofbox}
+
+考虑 Lyapunov 函数候选
+\begin{equation}
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+  \right)
+  +
+  \frac{1}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose\tilde{\mat{K}}_r
+  \right),
+  \qquad
+  \gamma_x>0,\quad \gamma_r>0.
+  \label{eq:multi-mrac-lyapunov-function}
+\end{equation}
+第一项是跟踪误差能量，第二项和第三项是参数误差能量。根据式 \eqref{eq:trace-square-sum}，\(\operatorname{tr}(\tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x)\) 就是矩阵 \(\tilde{\mat{K}}_x\) 中所有元素的平方和；\(\operatorname{tr}(\tilde{\mat{K}}_r\transpose\tilde{\mat{K}}_r)\) 也是同理。因此，式 \eqref{eq:multi-mrac-lyapunov-function} 可以看成第八章标量 Lyapunov 函数的矩阵版本。
+
+选择自适应律
+\begin{equation}
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x\mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose,
+  \qquad
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r\mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose.
+  \label{eq:multi-mrac-adaptive-laws}
+\end{equation}
+这两个公式看起来比一阶情形复杂，但结构并没有变。量 \(\mat{B}\transpose\mat{P}\vect{e}\) 是把误差信息投影到输入通道上，\(\vect{x}\transpose\) 和 \(\vect{r}\transpose\) 则提供参数更新所依赖的运行信号。
+
+把式 \eqref{eq:multi-mrac-adaptive-laws} 代入 Lyapunov 导数后，可以得到
+\begin{equation}
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  \le 0.
+  \label{eq:multi-mrac-vdot-final}
+\end{equation}
+
+\begin{proofbox}
+先对误差能量项求导。由式 \eqref{eq:multi-mrac-error-dynamics} 有
+\[
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+\]
+因为 \(\mat{P}=\mat{P}\transpose\)，所以
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left(
+    \vect{e}\transpose\mat{P}\vect{e}
+  \right)
+  &=
+  \dot{\vect{e}}\transpose\mat{P}\vect{e}
+  +
+  \vect{e}\transpose\mat{P}\dot{\vect{e}} \notag\\
+  &=
+  \vect{e}\transpose
+  \left(
+    \mat{A}_m\transpose\mat{P}
+    +
+    \mat{P}\mat{A}_m
+  \right)
+  \vect{e} \notag\\
+  &\quad
+  +
+  2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_r\vect{r} \notag\\
+  &=
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  +
+  2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_r\vect{r}.
+  \label{eq:multi-mrac-vdot-error-part}
+\end{align}
+最后一行使用了 Lyapunov 方程 \eqref{eq:multi-mrac-lyapunov-equation}。
+
+因为理想参数 \(\mat{K}_x^\star,\mat{K}_r^\star\) 是常数，所以
+\[
+  \dot{\tilde{\mat{K}}}_x=\dot{\hat{\mat{K}}}_x,
+  \qquad
+  \dot{\tilde{\mat{K}}}_r=\dot{\hat{\mat{K}}}_r.
+\]
+于是参数误差项的导数为
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left[
+    \frac{1}{\gamma_x}
+    \operatorname{tr}
+    \left(
+      \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+    \right)
+  \right]
+  &=
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \dot{\hat{\mat{K}}}_x
+  \right),
+  \\
+  \frac{\dd}{\dd t}
+  \left[
+    \frac{1}{\gamma_r}
+    \operatorname{tr}
+    \left(
+      \tilde{\mat{K}}_r\transpose\tilde{\mat{K}}_r
+    \right)
+  \right]
+  &=
+  \frac{2}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \dot{\hat{\mat{K}}}_r
+  \right).
+\end{align}
+下面把自适应律 \eqref{eq:multi-mrac-adaptive-laws} 代入。先看 \(\tilde{\mat{K}}_x\) 这一项。由式 \eqref{eq:multi-mrac-adaptive-laws}，
+\[
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x
+  \mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose.
+\]
+所以
+\begin{align*}
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \dot{\hat{\mat{K}}}_x
+  \right)
+  &=
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \left(
+      -\gamma_x
+      \mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose
+    \right)
+  \right)\\
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose
+  \right).
+\end{align*}
+这里还没有得到交叉项的形式。为了看清它，用第二章的 trace 循环性质 \eqref{eq:trace-cyclic-three}，把最后的 \(\vect{x}\transpose\) 循环移动到最前面：
+\begin{align*}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose
+  \right)
+  &=
+  \operatorname{tr}
+  \left(
+    \vect{x}\transpose
+    \tilde{\mat{K}}_x\transpose
+    \mat{B}\transpose\mat{P}\vect{e}
+  \right)\\
+  &=
+  \vect{x}\transpose
+  \tilde{\mat{K}}_x\transpose
+  \mat{B}\transpose\mat{P}\vect{e}.
+\end{align*}
+最后一行是一个 \(1\times1\) 标量。标量等于自己的转置，因此
+\begin{align*}
+  \vect{x}\transpose
+  \tilde{\mat{K}}_x\transpose
+  \mat{B}\transpose\mat{P}\vect{e}
+  &=
+  \left(
+    \vect{x}\transpose
+    \tilde{\mat{K}}_x\transpose
+    \mat{B}\transpose\mat{P}\vect{e}
+  \right)\transpose\\
+  &=
+  \vect{e}\transpose
+  \mat{P}\transpose
+  \mat{B}
+  \tilde{\mat{K}}_x
+  \vect{x}\\
+  &=
+  \vect{e}\transpose
+  \mat{P}
+  \mat{B}
+  \tilde{\mat{K}}_x
+  \vect{x},
+\end{align*}
+其中最后一步用了 \(\mat{P}=\mat{P}\transpose\)。合在一起，就得到
+\begin{equation}
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \dot{\hat{\mat{K}}}_x
+  \right)
+  =
+  -2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_x\vect{x}.
+\end{equation}
+
+\(\tilde{\mat{K}}_r\) 这一项完全类似。由式 \eqref{eq:multi-mrac-adaptive-laws}，
+\[
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r
+  \mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose.
+\]
+于是
+\begin{align*}
+  \frac{2}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \dot{\hat{\mat{K}}}_r
+  \right)
+  &=
+  \frac{2}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \left(
+      -\gamma_r
+      \mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose
+    \right)
+  \right)\\
+  &=
+  -2
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose
+  \right).
+\end{align*}
+继续用 trace 循环性质，
+\begin{align*}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose
+  \right)
+  &=
+  \operatorname{tr}
+  \left(
+    \vect{r}\transpose
+    \tilde{\mat{K}}_r\transpose
+    \mat{B}\transpose\mat{P}\vect{e}
+  \right)\\
+  &=
+  \vect{r}\transpose
+  \tilde{\mat{K}}_r\transpose
+  \mat{B}\transpose\mat{P}\vect{e}\\
+  &=
+  \left(
+    \vect{r}\transpose
+    \tilde{\mat{K}}_r\transpose
+    \mat{B}\transpose\mat{P}\vect{e}
+  \right)\transpose\\
+  &=
+  \vect{e}\transpose
+  \mat{P}
+  \mat{B}
+  \tilde{\mat{K}}_r
+  \vect{r}.
+\end{align*}
+因此
+\begin{equation}
+  \frac{2}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \dot{\hat{\mat{K}}}_r
+  \right)
+  =
+  -2\vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_r\vect{r}.
+\end{equation}
+这两项刚好抵消式 \eqref{eq:multi-mrac-vdot-error-part} 中由参数误差带来的交叉项。因此
+\[
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  \le 0.
+\]
+\end{proofbox}
+
+这个推导说明，第八章的一阶公式并不是孤立技巧。到了多维系统，Lyapunov 函数从 \(e^2\) 变成 \(\vect{e}\transpose\mat{P}\vect{e}\)，参数误差从标量平方变成矩阵元素平方和，自适应律从 \(ex\) 变成 \(\mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose\)，从 \(er\) 变成 \(\mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose\)。形式变了，但设计思想仍然是同一件事：让参数误差交叉项在 \(\dot V\) 里消失。
+
+\section{本章小结}
+
+本章把一阶 MRAC 推广到了多维线性系统。
+
+第一，真实系统写成
+\[
+  \dot{\vect{x}}
+  =
+  \mat{A}_\star\vect{x}
+  +
+  \mat{B}\vect{u},
+  \qquad
+  \vect{x}\in\R^n,\quad
+  \vect{u}\in\R^m.
+\]
+
+第二，参考模型写成
+\[
+  \dot{\vect{x}}_m
+  =
+  \mat{A}_m\vect{x}_m
+  +
+  \mat{B}_m\vect{r},
+  \qquad
+  \vect{r}\in\R^p,
+\]
+其中 \(\mat{A}_m\) 必须是 Hurwitz 矩阵。
+
+第三，理想控制律为
+\[
+  \vect{u}^\star
+  =
+  \mat{K}_x^\star\vect{x}
+  +
+  \mat{K}_r^\star\vect{r},
+\]
+匹配条件为
+\[
+  \mat{A}_\star+\mat{B}\mat{K}_x^\star=\mat{A}_m,
+  \qquad
+  \mat{B}\mat{K}_r^\star=\mat{B}_m.
+\]
+
+第四，误差方程变成
+\[
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}.
+\]
+
+第五，Lyapunov 方程把 \(\mat{A}_m\) 的 Hurwitz 性质转化为正定矩阵 \(\mat{P}\)。有了 \(\mat{P}\)，就可以构造二次型 Lyapunov 函数，并选择矩阵形式的自适应律，使
+\[
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  \le 0.
+\]
+
+这一章说明，多维 MRAC 不是一套新的思想，而是一阶 MRAC 在向量和矩阵语言下的自然推广。下一步再讨论扰动、噪声、未建模动态和参数漂移时，就会进入鲁棒自适应控制。

@@ -290,6 +290,168 @@
 \end{equation}
 是反对称矩阵。后面讲对称化技巧时，会反复使用这个观察。
 
+\subsection{矩阵的迹}
+
+矩阵的迹（trace）只对方阵定义。若
+\begin{equation}
+  \mat{A}=
+  \begin{bmatrix}
+    a_{11} & a_{12} & \cdots & a_{1n} \\
+    a_{21} & a_{22} & \cdots & a_{2n} \\
+    \vdots & \vdots & \ddots & \vdots \\
+    a_{n1} & a_{n2} & \cdots & a_{nn}
+  \end{bmatrix}
+  \in\R^{n\times n},
+\end{equation}
+则 $\mat{A}$ 的迹定义为主对角线元素之和：
+\begin{equation}
+  \operatorname{tr}(\mat{A})
+  =
+  a_{11}+a_{22}+\cdots+a_{nn}
+  =
+  \sum_{i=1}^{n} a_{ii}.
+  \label{eq:trace-definition}
+\end{equation}
+这里的 ``tr'' 就是 trace 的缩写。计算迹时，只需要看从左上到右下的主对角线，其他位置的元素不参与求和。
+
+例如
+\begin{equation}
+  \mat{A}
+  =
+  \begin{bmatrix}
+    2 & -1 & 4 \\
+    0 & 5 & 3 \\
+    7 & 1 & -6
+  \end{bmatrix},
+\end{equation}
+则
+\begin{equation}
+  \operatorname{tr}(\mat{A})=2+5+(-6)=1.
+\end{equation}
+所以迹不是把所有元素都加起来，而是只加主对角线上的元素。
+
+迹有几个非常常用的基本性质。若 $\mat{A},\mat{B}\in\R^{n\times n}$，$c\in\R$，则
+\begin{equation}
+\begin{aligned}
+  \operatorname{tr}(\mat{A}+\mat{B})
+  &=
+  \operatorname{tr}(\mat{A})+\operatorname{tr}(\mat{B}),\\
+  \operatorname{tr}(c\mat{A})
+  &=
+  c\operatorname{tr}(\mat{A}),\\
+  \operatorname{tr}(\mat{A}\transpose)
+  &=
+  \operatorname{tr}(\mat{A}).
+\end{aligned}
+  \label{eq:trace-basic-rules}
+\end{equation}
+这些性质都来自定义 \eqref{eq:trace-definition}：迹只是在主对角线上做求和，因此可以和加法、数乘自然交换。
+
+迹最有用的性质是循环性质。若 $\mat{A}\in\R^{m\times n}$，$\mat{B}\in\R^{n\times m}$，则 $\mat{A}\mat{B}$ 和 $\mat{B}\mat{A}$ 都是方阵，且
+\begin{equation}
+  \operatorname{tr}(\mat{A}\mat{B})
+  =
+  \operatorname{tr}(\mat{B}\mat{A}).
+  \label{eq:trace-cyclic-two}
+\end{equation}
+注意，这里不是说 $\mat{A}\mat{B}=\mat{B}\mat{A}$。矩阵乘法一般不能交换顺序；式 \eqref{eq:trace-cyclic-two} 只说明二者的迹相同。
+
+\begin{proofbox}
+证明式 \eqref{eq:trace-cyclic-two}。由矩阵乘法定义，$\mat{A}\mat{B}$ 的第 $i$ 个对角元素是
+\begin{equation}
+  (\mat{A}\mat{B})_{ii}
+  =
+  \sum_{j=1}^{n} a_{ij}b_{ji}.
+\end{equation}
+因此
+\begin{equation}
+\begin{aligned}
+  \operatorname{tr}(\mat{A}\mat{B})
+  &=
+  \sum_{i=1}^{m}(\mat{A}\mat{B})_{ii} \\
+  &=
+  \sum_{i=1}^{m}\sum_{j=1}^{n} a_{ij}b_{ji}.
+\end{aligned}
+\end{equation}
+同理，$\mat{B}\mat{A}$ 的迹为
+\begin{equation}
+\begin{aligned}
+  \operatorname{tr}(\mat{B}\mat{A})
+  &=
+  \sum_{j=1}^{n}(\mat{B}\mat{A})_{jj} \\
+  &=
+  \sum_{j=1}^{n}\sum_{i=1}^{m} b_{ji}a_{ij}.
+\end{aligned}
+\end{equation}
+这两个双重求和只是把求和顺序换了一下，而且 $a_{ij}b_{ji}=b_{ji}a_{ij}$ 是普通标量乘法，所以它们相等。
+\end{proofbox}
+
+对三个或更多矩阵，只要尺寸匹配，也可以循环移动：
+\begin{equation}
+  \operatorname{tr}(\mat{A}\mat{B}\mat{C})
+  =
+  \operatorname{tr}(\mat{B}\mat{C}\mat{A})
+  =
+  \operatorname{tr}(\mat{C}\mat{A}\mat{B}).
+  \label{eq:trace-cyclic-three}
+\end{equation}
+这里的关键词是“循环”。可以把最前面的矩阵移动到最后面，但不能随意打乱顺序。一般来说，
+\begin{equation}
+  \operatorname{tr}(\mat{A}\mat{B}\mat{C})
+  \ne
+  \operatorname{tr}(\mat{A}\mat{C}\mat{B}).
+\end{equation}
+
+迹还常用来表示一个矩阵中所有元素的平方和。设 $\mat{K}\in\R^{m\times n}$，即
+\begin{equation}
+  \mat{K}
+  =
+  \begin{bmatrix}
+    k_{11} & k_{12} & \cdots & k_{1n}\\
+    k_{21} & k_{22} & \cdots & k_{2n}\\
+    \vdots & \vdots & \ddots & \vdots\\
+    k_{m1} & k_{m2} & \cdots & k_{mn}
+  \end{bmatrix}.
+\end{equation}
+则 $\mat{K}\transpose\mat{K}\in\R^{n\times n}$，并且
+\begin{equation}
+  \operatorname{tr}(\mat{K}\transpose\mat{K})
+  =
+  \sum_{i=1}^{m}\sum_{j=1}^{n} k_{ij}^2.
+  \label{eq:trace-square-sum}
+\end{equation}
+这说明 $\operatorname{tr}(\mat{K}\transpose\mat{K})$ 是矩阵 $\mat{K}$ 中所有元素平方的总和。它和向量中的 $\vect{x}\transpose\vect{x}$ 很像：$\vect{x}\transpose\vect{x}$ 是向量元素平方和，而 $\operatorname{tr}(\mat{K}\transpose\mat{K})$ 是矩阵元素平方和。
+
+\begin{proofbox}
+证明式 \eqref{eq:trace-square-sum}。矩阵 $\mat{K}\transpose\mat{K}$ 的第 $j$ 个对角元素为
+\begin{equation}
+  (\mat{K}\transpose\mat{K})_{jj}
+  =
+  \sum_{i=1}^{m}(\mat{K}\transpose)_{ji}k_{ij}
+  =
+  \sum_{i=1}^{m} k_{ij}^2.
+\end{equation}
+对所有对角元素求和，就得到
+\begin{equation}
+\begin{aligned}
+  \operatorname{tr}(\mat{K}\transpose\mat{K})
+  &=
+  \sum_{j=1}^{n}(\mat{K}\transpose\mat{K})_{jj}\\
+  &=
+  \sum_{j=1}^{n}\sum_{i=1}^{m} k_{ij}^2\\
+  &=
+  \sum_{i=1}^{m}\sum_{j=1}^{n} k_{ij}^2.
+\end{aligned}
+\end{equation}
+\end{proofbox}
+
+这个结果在多维自适应控制里很方便。参数误差如果是一个矩阵 $\tilde{\mat{K}}$，就不能再简单写成一个标量平方；这时可以用
+\begin{equation}
+  \operatorname{tr}(\tilde{\mat{K}}\transpose\tilde{\mat{K}})
+  \label{eq:parameter-error-trace-energy}
+\end{equation}
+表示参数误差矩阵的整体大小。它为零当且仅当 $\tilde{\mat{K}}=\mat{0}$，否则严格为正。因此，在 Lyapunov 函数里，它可以扮演“矩阵参数误差能量”的角色。
+
 \subsection{单位矩阵、零矩阵和逆矩阵}
 
 单位矩阵写作 $\mat{I}$，作用类似普通数字里的 $1$：
