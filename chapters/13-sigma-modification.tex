@@ -576,6 +576,419 @@
 
 所以 \(\sigma\)-修改的结论要说得准确一点：它用“允许一个小的最终误差范围”换取“参数不无限漂移”。这正是鲁棒自适应控制和理想 MRAC 的区别。理想 MRAC 在干净模型下追求漂亮的 \(\dot V\le0\) 和误差收敛；鲁棒修改在不干净的真实系统里，更关心所有信号不要跑飞。
 
+\section{矩阵形式的 \texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+
+前面用一个标量 \(\hat\theta\) 讲 \(\sigma\)-修改，是为了先看清楚机制。真正的多维 MRAC 里，控制器更新的通常不是一个数，而是矩阵参数。例如第九章输入矩阵已知时，控制律写成
+\[
+  \vect{u}
+  =
+  \hat{\mat{K}}_x\vect{x}
+  +
+  \hat{\mat{K}}_r\vect{r}.
+\]
+这里 \(\hat{\mat{K}}_x\) 和 \(\hat{\mat{K}}_r\) 都是参数估计矩阵。于是 \(\sigma\)-修改也自然要写成矩阵形式。
+
+先从第九章的误差方程出发。如果考虑一个有扰动的版本，可以写成
+\begin{equation}
+  \dot{\vect{e}}
+  =
+  \mat{A}_m\vect{e}
+  +
+  \mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \mat{B}\tilde{\mat{K}}_r\vect{r}
+  +
+  \vect{d}(t),
+  \label{eq:sigma-matrix-error-dynamics}
+\end{equation}
+其中
+\[
+  \tilde{\mat{K}}_x
+  =
+  \hat{\mat{K}}_x-\mat{K}_x^\star,
+  \qquad
+  \tilde{\mat{K}}_r
+  =
+  \hat{\mat{K}}_r-\mat{K}_r^\star.
+\]
+矩阵形式的 \(\sigma\)-修改把第九章的自适应律改成
+\begin{equation}
+  \dot{\hat{\mat{K}}}_x
+  =
+  -\gamma_x\mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose
+  -
+  \sigma_x\hat{\mat{K}}_x,
+  \qquad
+  \dot{\hat{\mat{K}}}_r
+  =
+  -\gamma_r\mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose
+  -
+  \sigma_r\hat{\mat{K}}_r,
+  \label{eq:sigma-matrix-adaptive-laws}
+\end{equation}
+其中 \(\gamma_x,\gamma_r>0\) 是自适应增益，\(\sigma_x,\sigma_r>0\) 是两个泄漏强度。若想少一些设计参数，也可以取 \(\sigma_x=\sigma_r=\sigma\)。
+
+这个公式和标量版完全对应。标准更新项
+\[
+  -\gamma_x\mat{B}\transpose\mat{P}\vect{e}\vect{x}\transpose,
+  \qquad
+  -\gamma_r\mat{B}\transpose\mat{P}\vect{e}\vect{r}\transpose
+\]
+负责抵消 Lyapunov 导数里的参数误差交叉项；新增的
+\[
+  -\sigma_x\hat{\mat{K}}_x,
+  \qquad
+  -\sigma_r\hat{\mat{K}}_r
+\]
+负责把参数估计矩阵往零矩阵附近拉。
+
+矩阵版的 Lyapunov 函数也沿用第九章的形式：
+\begin{equation}
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+  \right)
+  +
+  \frac{1}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose\tilde{\mat{K}}_r
+  \right).
+  \label{eq:sigma-matrix-lyapunov}
+\end{equation}
+根据式 \eqref{eq:trace-square-sum}，
+\[
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+  \right)
+  =
+  \norm{\tilde{\mat{K}}_x}_F^2,
+  \qquad
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose\tilde{\mat{K}}_r
+  \right)
+  =
+  \norm{\tilde{\mat{K}}_r}_F^2.
+\]
+这里 \(\norm{\cdot}_F\) 表示 Frobenius 范数，也就是矩阵所有元素平方和再开根号。因此，式 \eqref{eq:sigma-matrix-lyapunov} 仍然是在度量跟踪误差和参数误差，只是参数误差从一个数变成了两个矩阵。
+
+\begin{proofbox}
+第九章已经证明过：如果不加 \(\sigma\)-项，并且没有扰动 \(\vect{d}(t)\)，标准自适应律会让参数交叉项抵消，得到
+\[
+  \dot V
+  =
+  -\vect{e}\transpose\mat{Q}\vect{e}.
+\]
+现在要看的只是两个新东西：扰动项 \(\vect{d}(t)\)，以及矩阵泄漏项
+\[
+  -\sigma_x\hat{\mat{K}}_x,
+  \qquad
+  -\sigma_r\hat{\mat{K}}_r.
+\]
+
+先完整求导误差能量项：
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left(
+    \vect{e}\transpose\mat{P}\vect{e}
+  \right)
+  &=
+  \dot{\vect{e}}\transpose\mat{P}\vect{e}
+  +
+  \vect{e}\transpose\mat{P}\dot{\vect{e}}
+  \notag\\
+  &=
+  \left(
+    \mat{A}_m\vect{e}
+    +
+    \mat{B}\tilde{\mat{K}}_x\vect{x}
+    +
+    \mat{B}\tilde{\mat{K}}_r\vect{r}
+    +
+    \vect{d}(t)
+  \right)\transpose
+  \mat{P}\vect{e}
+  \notag\\
+  &\quad
+  +
+  \vect{e}\transpose\mat{P}
+  \left(
+    \mat{A}_m\vect{e}
+    +
+    \mat{B}\tilde{\mat{K}}_x\vect{x}
+    +
+    \mat{B}\tilde{\mat{K}}_r\vect{r}
+    +
+    \vect{d}(t)
+  \right)
+  \notag\\
+  &=
+  \vect{e}\transpose\mat{A}_m\transpose\mat{P}\vect{e}
+  +
+  \vect{x}\transpose\tilde{\mat{K}}_x\transpose\mat{B}\transpose\mat{P}\vect{e}
+  +
+  \vect{r}\transpose\tilde{\mat{K}}_r\transpose\mat{B}\transpose\mat{P}\vect{e}
+  \notag\\
+  &\quad
+  +
+  \vect{e}\transpose\mat{P}\mat{A}_m\vect{e}
+  +
+  \vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_x\vect{x}
+  +
+  \vect{e}\transpose\mat{P}\mat{B}\tilde{\mat{K}}_r\vect{r}
+  \notag\\
+  &\quad
+  +
+  \underbrace{
+  \left(
+    \vect{d}(t)
+  \right)\transpose\mat{P}\vect{e}
+  +
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  }_{\text{和 }\vect{d}(t)\text{ 有关的项}}.
+  \label{eq:sigma-matrix-error-energy-full-derivative}
+\end{align}
+其中，和 \(\vect{d}(t)\) 有关的两项满足
+\begin{align}
+  &
+  \left(
+    \vect{d}(t)
+  \right)\transpose\mat{P}\vect{e}
+  +
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  \notag\\
+  &=
+  \left[
+    \left(
+      \vect{d}(t)
+    \right)\transpose\mat{P}\vect{e}
+  \right]\transpose
+  +
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  \notag\\
+  &=
+  \vect{e}\transpose\mat{P}\transpose\vect{d}(t)
+  +
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  \notag\\
+  &=
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  +
+  \vect{e}\transpose\mat{P}\vect{d}(t)
+  \notag\\
+  &=
+  2\vect{e}\transpose\mat{P}\vect{d}(t).
+  \label{eq:sigma-matrix-disturbance-term}
+\end{align}
+
+再看 \(\tilde{\mat{K}}_x\) 的参数误差项。因为理想参数 \(\mat{K}_x^\star\) 是常数，
+\[
+  \dot{\tilde{\mat{K}}}_x
+  =
+  \dot{\hat{\mat{K}}}_x.
+\]
+所以
+\begin{align}
+  \frac{\dd}{\dd t}
+  \left[
+    \frac{1}{\gamma_x}
+    \operatorname{tr}
+    \left(
+      \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+    \right)
+  \right]
+  &=
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \dot{\hat{\mat{K}}}_x
+  \right).
+  \label{eq:sigma-matrix-kx-derivative}
+\end{align}
+把式 \eqref{eq:sigma-matrix-adaptive-laws} 里的 \(\dot{\hat{\mat{K}}}_x\) 代入。标准更新项会像第九章那样抵消交叉项；这里只把新增的 \(\sigma_x\)-项单独写出来：
+\begin{align}
+  \frac{2}{\gamma_x}
+  \operatorname{tr}
+  \left[
+    \tilde{\mat{K}}_x\transpose
+    \left(
+      -\sigma_x\hat{\mat{K}}_x
+    \right)
+  \right]
+  &=
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \hat{\mat{K}}_x
+  \right).
+  \label{eq:sigma-matrix-kx-leak-start}
+\end{align}
+由
+\[
+  \tilde{\mat{K}}_x
+  =
+  \hat{\mat{K}}_x-\mat{K}_x^\star
+\]
+可知
+\[
+  \hat{\mat{K}}_x
+  =
+  \tilde{\mat{K}}_x+\mat{K}_x^\star.
+\]
+因此
+\begin{align}
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \hat{\mat{K}}_x
+  \right)
+  &=
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left[
+    \tilde{\mat{K}}_x\transpose
+    \left(
+      \tilde{\mat{K}}_x+\mat{K}_x^\star
+    \right)
+  \right]
+  \notag\\
+  &=
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\tilde{\mat{K}}_x
+  \right)
+  -
+  \frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
+  \right).
+  \label{eq:sigma-matrix-kx-leak-split}
+\end{align}
+第一项是我们想要的负项。第二项来自真实理想参数 \(\mat{K}_x^\star\)，它一般不能抵消，只能估计上界。
+
+用 Frobenius 内积的 Cauchy--Schwarz 不等式，有
+\[
+  \left|
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
+  \right)
+  \right|
+  \le
+  \norm{\tilde{\mat{K}}_x}_F
+  \norm{\mat{K}_x^\star}_F.
+\]
+再用 \(2ab\le a^2+b^2\)，得到
+\begin{align}
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
+  \right)
+  &\le
+  \frac{2\sigma_x}{\gamma_x}
+  \left|
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose\mat{K}_x^\star
+  \right)
+  \right|
+  \notag\\
+  &\le
+  \frac{2\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F
+  \norm{\mat{K}_x^\star}_F
+  \notag\\
+  &\le
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  +
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\mat{K}_x^\star}_F^2.
+  \label{eq:sigma-matrix-kx-cross-bound}
+\end{align}
+把式 \eqref{eq:sigma-matrix-kx-cross-bound} 代回式 \eqref{eq:sigma-matrix-kx-leak-split}，得到
+\begin{align}
+  -\frac{2\sigma_x}{\gamma_x}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_x\transpose
+    \hat{\mat{K}}_x
+  \right)
+  &\le
+  -\frac{\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  +
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\mat{K}_x^\star}_F^2.
+  \label{eq:sigma-matrix-kx-final-bound}
+\end{align}
+
+\(\tilde{\mat{K}}_r\) 的处理完全一样，可以得到
+\begin{align}
+  -\frac{2\sigma_r}{\gamma_r}
+  \operatorname{tr}
+  \left(
+    \tilde{\mat{K}}_r\transpose
+    \hat{\mat{K}}_r
+  \right)
+  &\le
+  -\frac{\sigma_r}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2
+  +
+  \frac{\sigma_r}{\gamma_r}
+  \norm{\mat{K}_r^\star}_F^2.
+  \label{eq:sigma-matrix-kr-final-bound}
+\end{align}
+
+合在一起，矩阵形式的 \(\sigma\)-修改给出
+\begin{align}
+  \dot V
+  &\le
+  -\vect{e}\transpose\mat{Q}\vect{e}
+  +
+  2\vect{e}\transpose\mat{P}\vect{d}(t)
+  -
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  -
+  \frac{\sigma_r}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2
+  \notag\\
+  &\quad
+  +
+  \frac{\sigma_x}{\gamma_x}
+  \norm{\mat{K}_x^\star}_F^2
+  +
+  \frac{\sigma_r}{\gamma_r}
+  \norm{\mat{K}_r^\star}_F^2.
+  \label{eq:sigma-matrix-vdot-before-disturbance-bound}
+\end{align}
+如果扰动有界，即 \(\norm{\vect{d}(t)}\le \bar d\)，则 \(2\vect{e}\transpose\mat{P}\vect{d}(t)\) 也可以用 Young 不等式吸收到负的误差项里。于是仍然可以得到
+\begin{equation}
+  \dot V
+  \le
+  -\alpha V+C,
+  \qquad
+  \alpha>0,\quad C>0.
+  \label{eq:sigma-matrix-uub-form}
+\end{equation}
+\end{proofbox}
+
+所以矩阵版和标量版的结论是同一个：\(\sigma\)-修改用泄漏项阻止参数矩阵无限漂移，但因为泄漏项拉的是 \(\hat{\mat{K}}_x,\hat{\mat{K}}_r\)，不是无法直接使用的 \(\tilde{\mat{K}}_x,\tilde{\mat{K}}_r\)，所以证明里会多出由 \(\mat{K}_x^\star,\mat{K}_r^\star\) 决定的常数项。最后得到的仍然是一致最终有界，而不是理想的零误差渐近收敛。
+
 \section{\texorpdfstring{\(\sigma\)}{sigma} 应该怎样理解}
 
 \(\sigma\) 是一个设计参数。它越大，参数估计值被拉回原点的力量越强；它越小，\(\sigma\)-修改越接近标准自适应律。
@@ -598,7 +1011,7 @@
 因此，\(\sigma\)-修改不是让系统“更自适应”，而是让自适应过程更保守。它承认真实系统里有一些误差不能靠参数估计全部解释，所以给参数更新加上一点克制。
 \end{examplebox}
 
-\section{和标准 MRAC 的关系}
+\section{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}和标准 MRAC 的关系}
 
 \(\sigma\)-修改并没有改变 MRAC 的基本结构。参考模型、跟踪误差、参数估计、Lyapunov 函数这些核心对象都还在。它只是在参数更新律上多加了一个简单项：
 \[
