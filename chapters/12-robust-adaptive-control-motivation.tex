@@ -1,0 +1,282 @@
+\chapter{鲁棒自适应控制的动机}
+
+前面几章已经把 MRAC 的理想推导讲完了。在线性系统、匹配条件、已知输入方向、状态可测这些假设都成立时，我们可以构造 Lyapunov 函数，让参数更新律刚好抵消交叉项，最后得到
+\[
+  \dot V \le 0.
+\]
+这个结论很干净，也很重要。但真实系统通常不会这么干净。真实系统有噪声，有外部扰动，有没有写进模型里的高频动态，也可能有执行器饱和和采样误差。标准 MRAC 的问题不是它的 Lyapunov 推导错了，而是它对模型结构的依赖很强：只要真实系统和推导中假设的系统之间出现差距，原来“刚好抵消”的结构就可能被破坏。
+
+鲁棒自适应控制（robust adaptive control）要处理的正是这个问题。它不是把自适应控制推翻重做，而是在自适应律中加入一些机制，让系统在模型不完全准确、信号带噪声、存在小扰动时仍然不至于失控。直观地说，标准 MRAC 只告诉参数“根据误差往哪里走”；鲁棒自适应控制还要告诉参数“什么时候该慢一点，什么时候该停下来，什么时候不能继续跑远”。
+
+\section{标准 MRAC 的干净世界}
+
+先回忆第十一章的核心结构。理想情况下，误差方程可以写成
+\begin{equation}
+  \dot{\vect e}
+  =
+  \mat A_m\vect e
+  +
+  \mat B\tilde{\mat K}_x\vect x
+  +
+  \mat B\tilde{\mat K}_r\vect r.
+  \label{eq:robust-motivation-ideal-error}
+\end{equation}
+这里的关键不是公式长什么样，而是它的结构非常整齐：误差项分成一个稳定线性部分 \(\mat A_m\vect e\)，再加上由参数误差造成的交叉项。于是 Lyapunov 函数里放入状态误差能量和参数误差能量：
+\[
+  V
+  =
+  \vect e\transpose\mat P\vect e
+  +
+  \text{参数误差能量}.
+\]
+对 \(V\) 求导时，\(\vect e\transpose\mat P\mat B\tilde{\mat K}_x\vect x\) 和 \(\vect e\transpose\mat P\mat B\tilde{\mat K}_r\vect r\) 这类交叉项会出现。标准 MRAC 的自适应律正是为了抵消这些交叉项而设计的。因此，最后可以得到
+\[
+  \dot V
+  =
+  -\vect e\transpose\mat Q\vect e
+  \le 0.
+\]
+
+这套推导依赖几个干净假设，而且每个假设都对应着公式里的具体位置。
+
+一是匹配条件成立——也就是说，确实存在理想参数 \(\mat K_x^\star\) 和 \(\mat K_r^\star\)，使真实闭环系统能够变成参考模型的动态。正因为有这个假设，误差方程才能写成式 \eqref{eq:robust-motivation-ideal-error} 里的形式，其中稳定部分是
+\[
+  \mat A_m\vect e,
+\]
+而不是某个无法控制的未知矩阵乘以 \(\vect e\)。如果匹配条件不成立，\(\mat A_m\vect e\) 后面还会残留额外模型误差，后面的抵消结构就不完整。
+
+二是不确定性只来自待估计参数——也就是说，式 \eqref{eq:robust-motivation-ideal-error} 里的未知部分只表现为
+\[
+  \mat B\tilde{\mat K}_x\vect x
+  +
+  \mat B\tilde{\mat K}_r\vect r.
+\]
+这两个项的来源很清楚：\(\tilde{\mat K}_x\) 和 \(\tilde{\mat K}_r\) 是参数估计误差，\(\vect x\) 和 \(\vect r\) 是进入控制器的已知信号。正因为不确定性只以这种形式出现，Lyapunov 导数中的交叉项才会是
+\[
+  \vect e\transpose\mat P\mat B\tilde{\mat K}_x\vect x,
+  \qquad
+  \vect e\transpose\mat P\mat B\tilde{\mat K}_r\vect r.
+\]
+自适应律正是按照这两个交叉项的形状设计的。
+
+三是输入矩阵或输入方向结构足够清楚——在已知输入矩阵的情形下，这意味着式 \eqref{eq:robust-motivation-ideal-error} 中的 \(\mat B\) 是已知的；在输入矩阵未知但有结构的情形下，则至少要知道 \(\mat B_0\) 和输入增益的符号结构。这个假设保证自适应律里可以使用正确的输入方向，例如出现 \(\mat B\transpose\mat P\vect e\) 或 \(\mat B_0\transpose\mat P\vect e\) 这样的项。如果输入方向也不知道，控制器连“误差应该通过哪个方向被修正”都不清楚。
+
+四是状态和参考信号能够可靠地进入控制器——因为自适应律要使用 \(\vect e\)、\(\vect x\)、\(\vect r\) 这些信号。比如在交叉项
+\[
+  \vect e\transpose\mat P\mat B\tilde{\mat K}_x\vect x
+\]
+里，\(\vect e\) 提供误差信息，\(\vect x\) 提供状态回归信号；在
+\[
+  \vect e\transpose\mat P\mat B\tilde{\mat K}_r\vect r
+\]
+里，\(\vect r\) 提供参考输入回归信号。如果这些信号带有很强噪声、延迟，或者根本不可测，公式中的交叉项虽然写得出来，真实控制器却不能可靠地按照这个结构更新参数。
+
+只要这些条件成立，Lyapunov 推导就像一个严丝合缝的代数机器：交叉项从哪里来，自适应律就从哪里把它抵消掉。
+
+\section{真实系统里的额外项}
+
+真实系统里最常见的问题是：误差方程中多了一些推导时没有准备好的项。比如实际误差方程可能不是式 \eqref{eq:robust-motivation-ideal-error}，而是
+\begin{equation}
+  \dot{\vect e}
+  =
+  \mat A_m\vect e
+  +
+  \mat B\tilde{\mat K}_x\vect x
+  +
+  \mat B\tilde{\mat K}_r\vect r
+  +
+  \vect d(t).
+  \label{eq:robust-motivation-disturbed-error}
+\end{equation}
+这里 \(\vect d(t)\) 可以表示外部扰动，也可以表示模型没有写进去的动态造成的残差。这个项一出现，Lyapunov 导数里就多出
+\[
+  2\vect e\transpose\mat P\vect d(t).
+\]
+
+\begin{proofbox}
+这里只看状态误差能量
+\[
+  V_e
+  =
+  \vect e\transpose\mat P\vect e.
+\]
+先对它求导。按照乘积求导法则，左边的 \(\vect e\transpose\) 和右边的 \(\vect e\) 都要分别求导：
+\begin{align}
+  \dot V_e
+  &=
+  \dot{\vect e}\transpose\mat P\vect e
+  +
+  \vect e\transpose\mat P\dot{\vect e}.
+  \label{eq:robust-motivation-ve-product-rule}
+\end{align}
+现在处理第一项。因为它是 \(1\times1\) 标量，所以等于自己的转置：
+\begin{align}
+  \dot{\vect e}\transpose\mat P\vect e
+  &=
+  \left(
+    \dot{\vect e}\transpose\mat P\vect e
+  \right)\transpose \notag\\
+  &=
+  \vect e\transpose\mat P\transpose\dot{\vect e} \notag\\
+  &=
+  \vect e\transpose\mat P\dot{\vect e}.
+  \label{eq:robust-motivation-first-term-transform}
+\end{align}
+最后一步使用了 \(\mat P=\mat P\transpose\)。因此，式 \eqref{eq:robust-motivation-ve-product-rule} 中的两项其实相同，于是
+\begin{align}
+  \dot V_e
+  &=
+  2\vect e\transpose\mat P\dot{\vect e}.
+  \label{eq:robust-motivation-ve-derivative}
+\end{align}
+现在把式 \eqref{eq:robust-motivation-disturbed-error} 完整代入式 \eqref{eq:robust-motivation-ve-derivative}：
+\begin{align}
+  \dot V_e
+  &=
+  2\vect e\transpose\mat P
+  \left(
+    \mat A_m\vect e
+    +
+    \mat B\tilde{\mat K}_x\vect x
+    +
+    \mat B\tilde{\mat K}_r\vect r
+    +
+    \vect d(t)
+  \right) \notag\\
+  &=
+  2\vect e\transpose\mat P\mat A_m\vect e
+  +
+  2\vect e\transpose\mat P\mat B\tilde{\mat K}_x\vect x
+  +
+  2\vect e\transpose\mat P\mat B\tilde{\mat K}_r\vect r
+  +
+  2\vect e\transpose\mat P\vect d(t).
+  \label{eq:robust-motivation-disturbance-cross-term}
+\end{align}
+最后一项就是扰动 \(\vect d(t)\) 带来的额外交叉项。前面两个含 \(\tilde{\mat K}_x\) 和 \(\tilde{\mat K}_r\) 的项可以通过原来的自适应律去抵消；但 \(\vect d(t)\) 不是参数误差项，原来的自适应律没有为它准备对应的抵消项，所以它会留在 \(\dot V\) 里面。
+\end{proofbox}
+
+标准自适应律并不是为了抵消这一项设计的，所以它不会自动消失。
+
+如果 \(\vect d(t)\) 很小，系统可能看起来仍然工作得不错；但从证明上看，\(\dot V\) 已经不再必然小于等于零。更麻烦的是，自适应律会把某些无法解释的误差当成参数错误来处理。也就是说，明明误差来自扰动，参数更新律却可能认为“参数还没有调对”，于是继续调整参数。这样就可能产生参数漂移（parameter drift）。
+
+\begin{examplebox}[title=把噪声误认为参数错误]
+假设一个电机模型中摩擦系数未知，所以控制器用自适应律估计它。若传感器测量里有小噪声，跟踪误差中就会混入一部分并不是摩擦造成的信号。标准自适应律只看到误差，不知道误差来自摩擦估计错误还是测量噪声。于是它可能不断调整摩擦参数，试图用参数变化去解释噪声。
+
+如果噪声一直存在，参数就可能一直慢慢移动。短时间看，状态误差也许不大；但参数估计值可能越走越远。这种现象就是鲁棒自适应控制特别关心的问题。
+\end{examplebox}
+
+未建模动态也会产生类似问题。比如真实执行器不是理想的瞬时输入，而是有一个很快但非零的内部动态；或者真实系统在高频下还有柔性振动，而模型里只保留了低频刚体运动。控制器如果没有意识到这些动态，就可能把它们造成的误差也当成参数误差来补偿。补偿得越积极，越可能激发那些没有建模的高频动态。
+
+\section{参数漂移为什么危险}
+
+在理想 MRAC 中，参数估计值 \(\hat{\mat K}\) 的变化是为了让跟踪误差变小。可是当误差里混入扰动或噪声时，\(\hat{\mat K}\) 的变化就不一定有明确意义了。参数漂移危险的地方在于：它有时并不会立刻表现成巨大的跟踪误差，而是先表现为参数慢慢离开合理范围。
+
+可以把标准自适应律想成一种积分器。误差信号不断进入参数更新律，参数估计值不断积累这些信息。在理想情况下，积累的是有用信息；在噪声和扰动存在时，积累的可能是一部分无意义的信息。只要这些无意义信息有很小的偏置，长时间积分以后也可能把参数推得很远。
+
+这里的参数估计值，指的就是控制器内部正在在线调整的未知参数的估计。前面的一阶例子里，它可以是 \(\hat k_x\) 或 \(\hat k_r\)；多维系统里，它可以是矩阵 \(\hat{\mat K}_x\) 或 \(\hat{\mat K}_r\)。为了先看清楚漂移的本质，下面不写矩阵形式，而用一个标量 \(\hat\theta\) 代表其中某一个正在被更新的参数估计值。也就是说，\(\hat\theta\) 不是系统状态，而是控制器记在内部、并且会随时间变化的“参数记忆”。
+
+用这个标量形式可以看得更清楚。设这个参数估计满足
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi,
+  \label{eq:robust-motivation-basic-adaptation}
+\end{equation}
+其中 \(e\) 是误差，\(\phi\) 是回归信号（regressor），\(\gamma>0\) 是自适应增益。式 \eqref{eq:robust-motivation-basic-adaptation} 的意思是：参数估计的变化速度由乘积 \(e\phi\) 决定。为了看清楚它为什么会漂移，先把式 \eqref{eq:robust-motivation-basic-adaptation} 从 \(0\) 到 \(t\) 积分：
+\begin{align}
+  \int_0^t \dot{\hat\theta}(\tau)\,\dd\tau
+  &=
+  -\gamma\int_0^t e(\tau)\phi(\tau)\,\dd\tau.
+  \label{eq:robust-motivation-integrate-adaptation}
+\end{align}
+左边不是新的假设，而是参数估计变化率的积分。根据微积分基本定理，
+\begin{align}
+  \int_0^t \dot{\hat\theta}(\tau)\,\dd\tau
+  &=
+  \hat\theta(t)-\hat\theta(0).
+  \label{eq:robust-motivation-fundamental-theorem}
+\end{align}
+把式 \eqref{eq:robust-motivation-fundamental-theorem} 代回式 \eqref{eq:robust-motivation-integrate-adaptation}，得到
+\begin{align}
+  \hat\theta(t)-\hat\theta(0)
+  &=
+  -\gamma\int_0^t e(\tau)\phi(\tau)\,\dd\tau,
+  \notag\\
+  \hat\theta(t)
+  &=
+  \hat\theta(0)
+  -
+  \gamma\int_0^t e(\tau)\phi(\tau)\,\dd\tau.
+  \label{eq:robust-motivation-integrated-adaptation}
+\end{align}
+因此，真正决定参数会不会漂移的，是积分
+\(\int_0^t e(\tau)\phi(\tau)\,\dd\tau\) 会不会随着时间持续增长。若 \(e\phi\) 的长期平均值为零，正负部分可能互相抵消；若 \(e\phi\) 的长期平均值不是零，哪怕只是一个很小的常数 \(c\)，也会近似有
+\begin{align}
+  \int_0^t e(\tau)\phi(\tau)\,\dd\tau
+  &\approx
+  ct,
+  \notag\\
+  \hat\theta(t)
+  &\approx
+  \hat\theta(0)-\gamma ct.
+  \label{eq:robust-motivation-linear-drift}
+\end{align}
+这就说明：一个很小但长期不抵消的偏置，经过积分以后也会把参数估计持续推远。这里的问题不是公式复杂，而是积分器本身没有边界感：它只负责累积，不会自己判断“这个误差信号可能是噪声，不应该继续相信”。
+
+这也是为什么鲁棒自适应律往往要给参数更新加阻尼、加投影、加死区。它们的共同目的不是让参数估计更自由，而是让参数估计更克制。
+
+\section{鲁棒修改的直觉}
+
+鲁棒自适应控制里有几种很常见的修改方式。这里先讲直觉，不急着证明最终定理。
+
+第一种是 \(\sigma\)-修改（\(\sigma\)-modification）。它把式 \eqref{eq:robust-motivation-basic-adaptation} 改成类似
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi
+  -
+  \sigma\hat\theta,
+  \qquad
+  \sigma>0.
+  \label{eq:robust-motivation-sigma-modification}
+\end{equation}
+后面的 \(-\sigma\hat\theta\) 像一个阻尼项。这里要小心一个容易混淆的地方：\(\dot{\hat\theta}<0\) 只表示 \(\hat\theta\) 在数轴上往左走，不一定表示它在靠近原点。比如 \(\hat\theta=3\) 时，往左走是从 \(3\) 走向 \(2\)，这是靠近原点；但如果 \(\hat\theta=-3\)，往左走是从 \(-3\) 走向 \(-4\)，反而是远离原点。
+
+所以真正有拉回作用的不是“\(\dot{\hat\theta}\) 为负”这件事，而是 \(-\sigma\hat\theta\) 这一项的符号总是和 \(\hat\theta\) 相反。若 \(\hat\theta>0\)，则 \(-\sigma\hat\theta<0\)，它把参数往左拉，靠近零；若 \(\hat\theta<0\)，则 \(-\sigma\hat\theta>0\)，它把参数往右拉，也靠近零。误差项 \(-\gamma e\phi\) 仍然可能把参数往某个方向推，但 \(-\sigma\hat\theta\) 会随着 \(\hat\theta\) 变大而增强，形成一个反方向的拉回趋势。它牺牲了一点理想情况下的纯粹自适应性，换来参数不容易无限漂移。
+
+第二种是 \(e\)-修改（\(e\)-modification）。它的阻尼强度和误差大小有关，形式上可以写成类似
+\[
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi
+  -
+  \sigma |e|\hat\theta.
+\]
+当误差较大时，阻尼更强；当误差很小时，阻尼较弱。直觉上，它把“系统正在偏离目标”这件事也纳入参数更新的约束中。
+
+第三种是投影（projection）。投影法不是简单地给参数加阻尼，而是事先规定一个参数允许活动的集合。只要 \(\hat\theta\) 在集合内部，更新律照常工作；当 \(\hat\theta\) 要越过边界时，投影机制会把更新方向修正回来。它的直觉很直接：如果我们知道某个物理参数不可能大到离谱，就不应该允许估计值跑到离谱的地方。
+
+第四种是死区（dead zone）。死区的想法是：当误差足够小，小到可能主要由噪声造成时，就暂时不更新参数。比如可以写成
+\[
+  \dot{\hat\theta}
+  =
+  0,
+  \qquad
+  |e|\le \varepsilon.
+\]
+这里 \(\varepsilon>0\) 是一个小阈值。它表达的是一种工程判断：很小的误差不一定值得继续学习，继续学习反而可能把噪声学进去。
+
+\begin{examplebox}[title=给参数更新加刹车]
+假设一个自适应控制器在实验中能让位置误差维持在很小范围内，但参数估计值一直慢慢变大。标准 MRAC 会继续根据微小误差更新参数，因为它没有理由停下来。
+
+如果加入 \(\sigma\)-修改，参数越大，\(-\sigma\hat\theta\) 产生的拉回作用越强；如果加入投影，参数到达预设边界时就不能继续往外跑；如果加入死区，小误差范围内参数根本不更新。这些方法看起来不同，但直觉都是一样的：不要让自适应律对所有误差都过度反应。
+\end{examplebox}
+
+\section{鲁棒性通常换来的是什么}
+
+鲁棒修改不是免费的。标准 MRAC 在理想条件下可以得到很漂亮的误差收敛结论；加入鲁棒项以后，常见结论会变成“所有闭环信号有界”，以及“跟踪误差最终进入一个小邻域”。这个小邻域的大小通常和扰动大小、鲁棒项参数、参考信号大小有关。
+
+这并不是退步，而是更诚实。真实系统里如果一直有扰动和噪声，就不应该期待误差严格收敛到零。更合理的目标是：误差不发散，参数不漂移，系统输出维持在可以接受的范围内。鲁棒自适应控制关心的是这种真实意义上的稳定性。
+
+因此，从标准 MRAC 到鲁棒自适应控制，核心变化可以概括成一句话：标准 MRAC 追求在理想模型下的精确抵消，鲁棒自适应控制追求在非理想模型下的有界和可控。前者让我们理解自适应控制为什么能工作；后者让它更接近真实系统中可以使用的控制器。

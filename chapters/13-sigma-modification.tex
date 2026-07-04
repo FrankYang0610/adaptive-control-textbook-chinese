@@ -1,0 +1,611 @@
+\chapter{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+
+第十二章讲到，标准自适应律最容易出问题的地方，是它很像一个没有边界感的积分器。误差信号不断进入参数更新律，参数估计值就不断积累这些信息。理想情况下，这些信息确实来自参数误差；但真实系统里有扰动、噪声和未建模动态，误差信号里就会混入一些自适应律解释不了的东西。标准自适应律看不出它们的来源，仍然会继续调整参数，于是参数可能慢慢漂移。
+
+\(\sigma\)-修改（\(\sigma\)-modification）是最经典、也最容易理解的一种鲁棒修改。它的想法很朴素：既然标准自适应律像一个积分器，那就给这个积分器加一个阻尼项，让参数估计值不要无限跑远。
+
+\section{从标准自适应律到 \texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+
+先继续使用第十二章的标量记号。设 \(\hat\theta\) 是控制器内部正在更新的某个参数估计值，标准自适应律可以写成
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi,
+  \qquad
+  \gamma>0,
+  \label{eq:sigma-standard-adaptation}
+\end{equation}
+其中 \(e\) 是跟踪误差，\(\phi\) 是回归信号（regressor），\(\gamma\) 是自适应增益。这个公式只有一个输入：\(e\phi\)。只要 \(e\phi\) 长时间带有很小的偏置，\(\hat\theta\) 就会持续积分这个偏置。
+
+\(\sigma\)-修改把式 \eqref{eq:sigma-standard-adaptation} 改成
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi
+  -
+  \sigma\hat\theta,
+  \qquad
+  \sigma>0.
+  \label{eq:sigma-modified-adaptation}
+\end{equation}
+新增加的项是 \(-\sigma\hat\theta\)。它的作用不是抵消某一个具体交叉项，而是给参数估计值本身加一个向原点拉回的趋势。
+
+这个项的方向需要慢慢看。首先，\(\dot{\hat\theta}\) 的符号只说明参数估计在数轴上往哪边走。若 \(\dot{\hat\theta}<0\)，\(\hat\theta\) 就往左走；若 \(\dot{\hat\theta}>0\)，\(\hat\theta\) 就往右走。可是“往左走”不一定等于“靠近零”。当 \(\hat\theta>0\) 时，往左走会靠近零；当 \(\hat\theta<0\) 时，往左走反而会远离零。
+
+因此，判断 \(\sigma\)-修改是不是有拉回作用，不能只看总的 \(\dot{\hat\theta}\) 是正还是负，而要看新增的 \(-\sigma\hat\theta\) 这一项本身。若 \(\hat\theta>0\)，则
+\[
+  -\sigma\hat\theta<0,
+\]
+这一项让 \(\hat\theta\) 往左走，也就是往零靠近。若 \(\hat\theta<0\)，则
+\[
+  -\sigma\hat\theta>0,
+\]
+这一项让 \(\hat\theta\) 往右走，也还是往零靠近。也就是说，\(-\sigma\hat\theta\) 的方向总是和 \(\hat\theta\) 的方向相反。
+
+但式 \eqref{eq:sigma-modified-adaptation} 里还有 \(-\gamma e\phi\)。所以总的 \(\dot{\hat\theta}\) 可能仍然为负，也可能为正；这取决于误差信号推动参数的力量和 \(\sigma\)-项拉回参数的力量谁更大。\(\sigma\)-修改的意思不是让参数每一瞬间都必然靠近零，而是让参数越远离零时，反向拉回的力量越强。它像一个泄漏项（leakage term），也像一个阻尼项（damping term）：参数可以被误差信号推动，但不会完全没有约束地一直积累。
+
+\begin{examplebox}[title=一个带偏置的参数更新]
+为了看清楚这个阻尼项的效果，先把 \(e\phi\) 看成一个常数偏置 \(c\)。标准自适应律变成
+\[
+  \dot{\hat\theta}
+  =
+  -\gamma c.
+\]
+如果 \(c\ne0\)，那么
+\[
+  \hat\theta(t)
+  =
+  \hat\theta(0)-\gamma ct,
+\]
+所以参数估计会沿着一条直线持续漂移。
+
+加入 \(\sigma\)-修改以后，参数更新变成
+\[
+  \dot{\hat\theta}
+  =
+  -\gamma c-\sigma\hat\theta.
+\]
+现在分情况看。如果 \(c>0\)，那么 \(-\gamma c<0\)，偏置项会把参数往左推。假设一开始 \(\hat\theta\) 也是正的，那么 \(-\sigma\hat\theta<0\)，两个项都让参数往左走；但当 \(\hat\theta\) 穿过零变成负数以后，\(-\sigma\hat\theta>0\)，阻尼项开始往右拉。参数越负，这个往右拉的力量越强。
+
+如果 \(c<0\)，情况正好相反。\(-\gamma c>0\)，偏置项把参数往右推；当 \(\hat\theta\) 变成正数并继续增大时，\(-\sigma\hat\theta<0\)，阻尼项就往左拉。
+
+最终两个作用会达到平衡：
+\[
+  -\gamma c-\sigma\hat\theta=0,
+  \qquad
+  \hat\theta=-\frac{\gamma c}{\sigma}.
+\]
+所以 \(\sigma\)-修改不一定让参数估计等于真实参数；它更重要的作用是阻止参数在小偏置下无限漂移。
+\end{examplebox}
+
+\section{一阶误差模型中的推导}
+
+现在把这个想法放回 Lyapunov 推导里。为了突出 \(\sigma\)-项的作用，先考虑一个标量误差方程：
+\begin{equation}
+  \dot e
+  =
+  -a_m e
+  +
+  \tilde\theta\phi
+  +
+  d(t),
+  \qquad
+  a_m>0.
+  \label{eq:sigma-scalar-error}
+\end{equation}
+这里 \(\tilde\theta=\hat\theta-\theta_\star\) 是参数估计误差，\(\theta_\star\) 是真实未知参数，\(d(t)\) 表示扰动或未建模动态造成的残差。式 \eqref{eq:sigma-scalar-error} 可以看成第十二章式 \eqref{eq:robust-motivation-disturbed-error} 的标量版本。
+
+\begin{examplebox}[title=复习]
+前面一阶 MRAC 里并不是只有一个参数。控制律通常写成
+\[
+  u=\hat k_x x+\hat k_r r,
+\]
+所以有两个理想参数 \(k_x^\star\) 和 \(k_r^\star\)，也有两个参数误差
+\[
+  \tilde k_x=\hat k_x-k_x^\star,
+  \qquad
+  \tilde k_r=\hat k_r-k_r^\star.
+\]
+因此误差方程里会出现类似
+\[
+  \tilde k_x x+\tilde k_r r
+\]
+这样的项。
+
+现在写成 \(\tilde\theta\phi\)，不是说真的只剩下一个物理参数，而是把“某个参数误差乘以某个回归信号”抽象出来单独看。比如可以把
+\[
+  \tilde\theta=\tilde k_x,
+  \qquad
+  \phi=x,
+\]
+理解成只看状态反馈参数这一项；也可以把
+\[
+  \tilde\theta=\tilde k_r,
+  \qquad
+  \phi=r,
+\]
+理解成只看参考输入参数这一项。多参数情形就是把这些项加在一起。这里先用一个 \(\tilde\theta\phi\) 来讲 \(\sigma\)-修改，是为了看清楚阻尼项如何影响一个参数估计；后面推广到多个参数时，每个参数估计都会有类似的拉回项。
+\end{examplebox}
+
+先选 Lyapunov 函数候选
+\begin{equation}
+  V
+  =
+  \frac{1}{2}e^2
+  +
+  \frac{1}{2\gamma}\tilde\theta^2.
+  \label{eq:sigma-lyapunov}
+\end{equation}
+第一项度量跟踪误差，第二项度量参数估计误差。因为 \(\theta_\star\) 是常数，所以
+\begin{equation}
+  \dot{\tilde\theta}
+  =
+  \dot{\hat\theta}.
+  \label{eq:sigma-tilde-derivative}
+\end{equation}
+
+使用 \(\sigma\)-修改
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi
+  -
+  \sigma\hat\theta,
+  \label{eq:sigma-law-for-proof}
+\end{equation}
+可以得到下面的 Lyapunov 导数估计。
+
+\begin{proofbox}
+先对式 \eqref{eq:sigma-lyapunov} 求导：
+\begin{align}
+  \dot V
+  &=
+  e\dot e
+  +
+  \frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}.
+  \label{eq:sigma-vdot-start}
+\end{align}
+由式 \eqref{eq:sigma-tilde-derivative} 可知 \(\dot{\tilde\theta}=\dot{\hat\theta}\)，所以
+\begin{align}
+  \dot V
+  &=
+  e\dot e
+  +
+  \frac{1}{\gamma}\tilde\theta\dot{\hat\theta}.
+  \label{eq:sigma-vdot-use-hat}
+\end{align}
+把误差方程 \eqref{eq:sigma-scalar-error} 代入第一项，把自适应律 \eqref{eq:sigma-law-for-proof} 代入第二项：
+\begin{align}
+  \dot V
+  &=
+  e\left(
+    -a_m e+\tilde\theta\phi+d(t)
+  \right)
+  +
+  \frac{1}{\gamma}\tilde\theta
+  \left(
+    -\gamma e\phi-\sigma\hat\theta
+  \right).
+  \label{eq:sigma-vdot-substitute}
+\end{align}
+现在逐项展开。第一部分为
+\begin{align}
+  e\left(
+    -a_m e+\tilde\theta\phi+d(t)
+  \right)
+  &=
+  -a_m e^2
+  +
+  e\tilde\theta\phi
+  +
+  e d(t).
+  \label{eq:sigma-expand-error-part}
+\end{align}
+第二部分为
+\begin{align}
+  \frac{1}{\gamma}\tilde\theta
+  \left(
+    -\gamma e\phi-\sigma\hat\theta
+  \right)
+  &=
+  -\tilde\theta e\phi
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\hat\theta.
+  \label{eq:sigma-expand-parameter-part}
+\end{align}
+把式 \eqref{eq:sigma-expand-error-part} 和式 \eqref{eq:sigma-expand-parameter-part} 加起来：
+\begin{align}
+  \dot V
+  &=
+  -a_m e^2
+  +
+  e\tilde\theta\phi
+  +
+  e d(t)
+  -
+  \tilde\theta e\phi
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  \notag\\
+  &=
+  -a_m e^2
+  +
+  e d(t)
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\hat\theta.
+  \label{eq:sigma-vdot-after-cancel}
+\end{align}
+这里 \(e\tilde\theta\phi\) 和 \(\tilde\theta e\phi\) 是同一个标量，所以刚好抵消。这一步就是标准 MRAC 自适应律原本要完成的事情。
+
+接下来处理 \(\sigma\)-项。由
+\[
+  \tilde\theta=\hat\theta-\theta_\star
+\]
+可知
+\[
+  \hat\theta=\tilde\theta+\theta_\star.
+\]
+因此
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  &=
+  -\frac{\sigma}{\gamma}\tilde\theta
+  \left(
+    \tilde\theta+\theta_\star
+  \right)
+  \notag\\
+  &=
+  -\frac{\sigma}{\gamma}\tilde\theta^2
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\theta_\star.
+  \label{eq:sigma-leakage-split}
+\end{align}
+第一项 \(-\frac{\sigma}{\gamma}\tilde\theta^2\) 是好的，它会压住参数误差；第二项 \(-\frac{\sigma}{\gamma}\tilde\theta\theta_\star\) 不一定是负的，因为 \(\tilde\theta\theta_\star\) 的符号不固定。
+
+先用绝对值把它上界住。因为 \(\sigma/\gamma>0\)，所以只需要处理 \(-\tilde\theta\theta_\star\) 的符号。对任意实数 \(z\)，都有 \(z\le |z|\)。令
+\[
+  z=-\tilde\theta\theta_\star,
+\]
+就得到
+\[
+  -\tilde\theta\theta_\star
+  \le
+  |-\tilde\theta\theta_\star|.
+\]
+又因为
+\[
+  |-\tilde\theta\theta_\star|
+  =
+  |\tilde\theta\theta_\star|,
+\]
+所以
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\theta_\star
+  &\le
+  \frac{\sigma}{\gamma}
+  |-\tilde\theta\theta_\star|
+  \notag\\
+  &=
+  \frac{\sigma}{\gamma}
+  |\tilde\theta\theta_\star|.
+  \label{eq:sigma-absolute-bound-theta-cross}
+\end{align}
+接着使用基本不等式
+\[
+  |ab|
+  \le
+  \frac{1}{2}a^2+\frac{1}{2}b^2
+\]
+估计绝对值项。取 \(a=\tilde\theta\)，\(b=\theta_\star\)，则
+\begin{align}
+  \frac{\sigma}{\gamma}
+  |\tilde\theta\theta_\star|
+  &\le
+  \frac{\sigma}{\gamma}
+  \left(
+    \frac{1}{2}\tilde\theta^2
+    +
+    \frac{1}{2}\theta_\star^2
+  \right)
+  \notag\\
+  &=
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:sigma-bound-theta-cross}
+\end{align}
+把式 \eqref{eq:sigma-absolute-bound-theta-cross} 和式 \eqref{eq:sigma-bound-theta-cross} 连起来，再代回式 \eqref{eq:sigma-leakage-split}，得到
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  &\le
+  -\frac{\sigma}{\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2
+  \notag\\
+  &=
+  -\frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:sigma-leakage-bound}
+\end{align}
+再处理扰动项。若扰动有界，即
+\[
+  |d(t)|\le \bar d,
+\]
+则
+\begin{align}
+  e d(t)
+  &\le
+  |e|\,|d(t)|
+  \notag\\
+  &\le
+  \bar d |e|.
+  \label{eq:sigma-disturbance-first-bound}
+\end{align}
+现在要把 \(\bar d|e|\) 拆成一部分 \(e^2\) 和一部分常数。这里用的是 Young 不等式。它可以从一个平方非负直接推出。对任意 \(\varepsilon>0\)，有
+\[
+  \left(
+    \sqrt{\varepsilon}a
+    -
+    \frac{1}{\sqrt{\varepsilon}}b
+  \right)^2
+  \ge
+  0.
+\]
+展开左边：
+\begin{align}
+  \left(
+    \sqrt{\varepsilon}a
+    -
+    \frac{1}{\sqrt{\varepsilon}}b
+  \right)^2
+  &=
+  \varepsilon a^2
+  -
+  2ab
+  +
+  \frac{1}{\varepsilon}b^2
+  \ge
+  0.
+  \label{eq:sigma-young-square}
+\end{align}
+把中间项移到右边，得到
+\[
+  2ab
+  \le
+  \varepsilon a^2
+  +
+  \frac{1}{\varepsilon}b^2.
+\]
+两边同除以 \(2\)，就有
+\begin{equation}
+  ab
+  \le
+  \frac{\varepsilon}{2}a^2
+  +
+  \frac{1}{2\varepsilon}b^2,
+  \qquad
+  \varepsilon>0.
+  \label{eq:sigma-young-inequality}
+\end{equation}
+现在令
+\[
+  a=|e|,
+  \qquad
+  b=\bar d,
+  \qquad
+  \varepsilon=a_m,
+\]
+代入式 \eqref{eq:sigma-young-inequality}，得到
+\begin{align}
+  \bar d |e|
+  &=
+  |e|\bar d
+  \notag\\
+  &\le
+  \frac{a_m}{2}e^2
+  +
+  \frac{\bar d^2}{2a_m}.
+  \label{eq:sigma-disturbance-bound}
+\end{align}
+把式 \eqref{eq:sigma-leakage-bound} 和式 \eqref{eq:sigma-disturbance-bound} 代回式 \eqref{eq:sigma-vdot-after-cancel}：
+\begin{align}
+  \dot V
+  &\le
+  -a_m e^2
+  +
+  \frac{a_m}{2}e^2
+  +
+  \frac{\bar d^2}{2a_m}
+  -
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2
+  \notag\\
+  &=
+  -\frac{a_m}{2}e^2
+  -
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\bar d^2}{2a_m}
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:sigma-vdot-bound}
+\end{align}
+令
+\[
+  \alpha=\min\{a_m,\sigma\},
+  \qquad
+  C=
+  \frac{\bar d^2}{2a_m}
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+\]
+由于
+\[
+  V
+  =
+  \frac{1}{2}e^2
+  +
+  \frac{1}{2\gamma}\tilde\theta^2,
+\]
+有
+\begin{align}
+  -\frac{a_m}{2}e^2
+  -
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  &\le
+  -\alpha
+  \left(
+    \frac{1}{2}e^2
+    +
+    \frac{1}{2\gamma}\tilde\theta^2
+  \right)
+  \notag\\
+  &=
+  -\alpha V.
+  \label{eq:sigma-negative-to-v}
+\end{align}
+于是
+\begin{equation}
+  \dot V
+  \le
+  -\alpha V+C.
+  \label{eq:sigma-final-uub-inequality}
+\end{equation}
+\end{proofbox}
+
+式 \eqref{eq:sigma-final-uub-inequality} 是这一章最重要的结论。它不是说 \(\dot V\le0\) 永远成立，而是说：当 \(V\) 足够大时，右边的 \(-\alpha V\) 会压过常数 \(C\)，于是 \(\dot V<0\)。换句话说，系统状态和参数估计值如果跑得太远，Lyapunov 函数就会被拉回来。
+
+图 \ref{fig:sigma-comparison-curves} 画出了几种不同 \(\alpha\) 和 \(C\) 下的 \(V(t)\)-\(t\) 曲线。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.9cm,y=0.72cm,>=Stealth]
+    \tikzset{
+      sampledot/.style={circle, inner sep=1.2pt},
+      lab/.style={font=\small, fill=white, inner sep=1pt}
+    }
+
+    \draw[->, thick] (0,0) -- (4.35,0) node[right] {\(t\)};
+    \draw[->, thick] (0,0) -- (0,6.55) node[above] {\(V(t)\)};
+
+    \foreach \x in {1,2,3,4} {
+      \draw[gray!35] (\x,0) -- (\x,6.2);
+      \node[below, font=\scriptsize] at (\x,0) {\(\x\)};
+    }
+    \foreach \y in {1,2,3,4,5,6} {
+      \draw[gray!35] (0,\y) -- (4.1,\y);
+      \node[left, font=\scriptsize] at (0,\y) {\(\y\)};
+    }
+
+    \draw[dashed, blue!65] (0,1) -- (4.1,1);
+    \node[lab, text=blue!65] at (4.18,1) {\(C/\alpha=1\)};
+
+    \draw[dashed, green!45!black] (0,0.5) -- (4.1,0.5);
+    \node[lab, text=green!45!black] at (4.25,0.5) {\(0.5\)};
+
+    \draw[dashed, orange!80!black] (0,2) -- (4.1,2);
+    \node[lab, text=orange!80!black] at (4.18,2) {\(2\)};
+
+    \draw[very thick, blue!70]
+      plot[smooth] coordinates {
+        (0,6.00) (0.5,4.03) (1,2.84) (1.5,2.12)
+        (2,1.68) (2.5,1.41) (3,1.25) (3.5,1.15) (4,1.09)
+      };
+    \foreach \p in {(0,6.00),(1,2.84),(2,1.68),(3,1.25),(4,1.09)} {
+      \fill[blue!70] \p circle[radius=1.4pt];
+    }
+
+    \draw[very thick, green!50!black]
+      plot[smooth] coordinates {
+        (0,6.00) (0.5,2.52) (1,1.24) (1.5,0.77)
+        (2,0.60) (2.5,0.54) (3,0.51) (3.5,0.505) (4,0.50)
+      };
+    \foreach \p in {(0,6.00),(1,1.24),(2,0.60),(3,0.51),(4,0.50)} {
+      \fill[green!50!black] \p circle[radius=1.4pt];
+    }
+
+    \draw[very thick, orange!85!black]
+      plot[smooth] coordinates {
+        (0,6.00) (0.5,4.43) (1,3.47) (1.5,2.89)
+        (2,2.54) (2.5,2.33) (3,2.20) (3.5,2.12) (4,2.07)
+      };
+    \foreach \p in {(0,6.00),(1,3.47),(2,2.54),(3,2.20),(4,2.07)} {
+      \fill[orange!85!black] \p circle[radius=1.4pt];
+    }
+
+    \node[lab, text=blue!70] at (2.72,1.55) {\(\alpha=1,\ C=1\)};
+    \node[lab, text=green!50!black] at (2.72,0.78) {\(\alpha=2,\ C=1\)};
+    \node[lab, text=orange!85!black] at (2.72,2.72) {\(\alpha=1,\ C=2\)};
+  \end{tikzpicture}
+  \caption{\(\dot V\le -\alpha V+C\) 下的 \(V(t)\)-\(t\) 变化趋势。}
+  \label{fig:sigma-comparison-curves}
+\end{figure}
+
+\section{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}能保证什么}
+
+从式 \eqref{eq:sigma-final-uub-inequality} 可以看出，\(\sigma\)-修改通常保证的不是渐近收敛到零，而是一致最终有界（uniform ultimate boundedness, UUB）。这句话听起来抽象，其实意思很具体：误差和参数估计不会无限发散，而是在一段时间后进入某个有限范围，并留在这个范围附近。
+
+为了看清楚这个范围从哪里来，把式 \eqref{eq:sigma-final-uub-inequality} 写成
+\[
+  \dot V
+  \le
+  -\alpha V+C.
+\]
+如果
+\[
+  V>\frac{C}{\alpha},
+\]
+那么
+\[
+  -\alpha V+C<0,
+\]
+所以 \(\dot V<0\)。这说明 \(V\) 只要超过 \(C/\alpha\)，就会下降。于是 \(V\) 不会一直向上增长，而会被压回到一个由 \(C/\alpha\) 决定的范围附近。
+
+这里的 \(C\) 由两部分组成：
+\[
+  C=
+  \frac{\bar d^2}{2a_m}
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+\]
+第一部分来自扰动 \(d(t)\)。扰动越大，最后能保证的范围越大。第二部分来自 \(\sigma\)-修改本身，因为 \(-\sigma\hat\theta\) 是把估计值往零拉，而真实参数 \(\theta_\star\) 不一定等于零。这个拉回项提高了鲁棒性，但也引入了一个偏差来源。
+
+所以 \(\sigma\)-修改的结论要说得准确一点：它用“允许一个小的最终误差范围”换取“参数不无限漂移”。这正是鲁棒自适应控制和理想 MRAC 的区别。理想 MRAC 在干净模型下追求漂亮的 \(\dot V\le0\) 和误差收敛；鲁棒修改在不干净的真实系统里，更关心所有信号不要跑飞。
+
+\section{\texorpdfstring{\(\sigma\)}{sigma} 应该怎样理解}
+
+\(\sigma\) 是一个设计参数。它越大，参数估计值被拉回原点的力量越强；它越小，\(\sigma\)-修改越接近标准自适应律。
+
+如果 \(\sigma\) 取得太小，泄漏项太弱，参数漂移可能仍然明显。尤其当扰动或噪声中存在长期偏置时，\(-\sigma\hat\theta\) 可能压不住持续积累的误差信息。
+
+如果 \(\sigma\) 取得太大，参数估计会被过强地拉向零。这样虽然参数不容易漂移，但控制器也更难把参数调到真正需要的位置。于是跟踪性能可能变差，稳态误差可能变大。也就是说，\(\sigma\) 不是越大越好，它是在“抗漂移”和“跟踪精度”之间做取舍。
+
+从式 \eqref{eq:sigma-final-uub-inequality} 也能看出这种取舍。一方面，\(\alpha=\min\{a_m,\sigma\}\)，增大 \(\sigma\) 可能增强下降速度；另一方面，\(C\) 里面有
+\[
+  \frac{\sigma}{2\gamma}\theta_\star^2,
+\]
+这意味着 \(\sigma\) 变大时，由泄漏项引入的偏差界也可能变大。因此实际设计里，\(\sigma\) 往往取一个不大的正数：足够抑制漂移，但不要强到把自适应作用压没。
+
+\begin{examplebox}[title=怎样理解 \(\sigma\) 的大小]
+还是想象一个电机摩擦参数估计。若传感器有小噪声，标准自适应律可能不断调整摩擦估计，试图用参数变化解释噪声。加入很小的 \(\sigma\) 后，参数估计会受到轻微拉回；如果噪声偏置不强，这已经足够避免长期漂移。
+
+但如果 \(\sigma\) 取得很大，控制器会强烈倾向于让摩擦估计回到零附近。若真实摩擦并不小，这个估计就会长期偏低。结果是参数看起来很稳定，但控制输入没有充分补偿摩擦，跟踪误差反而可能变大。
+
+因此，\(\sigma\)-修改不是让系统“更自适应”，而是让自适应过程更保守。它承认真实系统里有一些误差不能靠参数估计全部解释，所以给参数更新加上一点克制。
+\end{examplebox}
+
+\section{和标准 MRAC 的关系}
+
+\(\sigma\)-修改并没有改变 MRAC 的基本结构。参考模型、跟踪误差、参数估计、Lyapunov 函数这些核心对象都还在。它只是在参数更新律上多加了一个简单项：
+\[
+  -\sigma\hat\theta.
+\]
+这个项带来的变化却很关键。标准 MRAC 的参数更新律主要负责抵消 Lyapunov 导数里的交叉项；\(\sigma\)-修改除了保留这个抵消结构，还额外给参数估计一个回拉机制。
+
+代价也必须说清楚。因为 \(-\sigma\hat\theta\) 拉的是 \(\hat\theta\)，而不是参数误差 \(\tilde\theta\)。真实参数 \(\theta_\star\) 通常未知，控制器无法直接写出 \(-\sigma\tilde\theta\)。所以 \(\sigma\)-修改会引入偏差项，这也是它通常只能保证最终有界，而不是像理想推导那样得到漂亮的零误差收敛。
+
+这一点其实很符合鲁棒控制的精神：真实系统不完美时，控制器不再追求最漂亮的理想结论，而是追求更可靠的实际行为。\(\sigma\)-修改的价值就在这里。它简单、直接、容易分析，也清楚地展示了鲁棒自适应控制的基本取舍：用一点保守性，换取参数和闭环信号的有界性。
