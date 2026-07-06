@@ -1,0 +1,588 @@
+\chapter{从 \texorpdfstring{\(\sigma\)-修改}{σ-修改} 到投影算法}
+
+第十三章说明了 \(\sigma\)-修改为什么能抑制参数漂移。它的机制很直接：在标准自适应律后面加一个泄漏项，把参数估计值往原点附近拉。这个方法简单、有效，也很容易放进 Lyapunov 证明里。
+
+但是 \(\sigma\)-修改并不是没有代价。它拉回的是估计值 \(\hat\theta\)，不是参数误差 \(\tilde\theta=\hat\theta-\theta_\star\)。如果真实参数 \(\theta_\star\) 本来就不在原点附近，那么“往原点拉”这件事本身就会带来偏差。换句话说，\(\sigma\)-修改解决了“参数不要无限漂移”的问题，但它可能牺牲一部分参数估计精度和跟踪精度。
+
+这一章先把这个问题说清楚，然后介绍另一种常见的鲁棒修改：投影算法（projection algorithm）。投影算法的思想不是一直把参数往原点拉，而是先承认我们通常知道一些物理范围，然后只在参数估计快要跑出这个范围时才干预。
+
+\section{\texorpdfstring{\(\sigma\)-修改}{σ-修改}的问题在哪里}
+
+先回到第十三章的标量形式。为了只看 \(\sigma\)-修改本身带来的影响，这里暂时不考虑外部扰动，取
+\begin{equation}
+  \dot e=-a_m e+\tilde\theta\phi,
+  \qquad
+  a_m>0,
+  \qquad
+  \tilde\theta=\hat\theta-\theta_\star.
+  \label{eq:projection-chapter-sigma-clean-error}
+\end{equation}
+这里 \(e\) 是跟踪误差，\(\phi\) 是回归信号，\(\hat\theta\) 是在线更新的参数估计，\(\theta_\star\) 是真实未知参数。式 \eqref{eq:projection-chapter-sigma-clean-error} 和第十三章式 \eqref{eq:sigma-scalar-error} 是同一个结构，只是把扰动 \(d(t)\) 先拿掉了。
+
+如果使用标准自适应律，
+\begin{equation}
+  \dot{\hat\theta}=-\gamma e\phi,
+  \qquad
+  \gamma>0,
+  \label{eq:projection-chapter-standard-law}
+\end{equation}
+那么 Lyapunov 导数里的交叉项可以被刚好抵消。若改用 \(\sigma\)-修改，
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  -\gamma e\phi-\sigma\hat\theta,
+  \qquad
+  \sigma>0,
+  \label{eq:projection-chapter-sigma-law}
+\end{equation}
+参数估计就多了一个向原点回拉的项。这个项有助于防止漂移，但它也会在证明中留下一个和 \(\theta_\star\) 有关的常数。
+
+\begin{proofbox}
+取和第十三章式 \eqref{eq:sigma-lyapunov} 相同的 Lyapunov 函数
+\begin{equation}
+  V=\frac{1}{2}e^2+\frac{1}{2\gamma}\tilde\theta^2.
+  \label{eq:projection-chapter-sigma-v}
+\end{equation}
+因为 \(\theta_\star\) 是常数，所以
+\[
+  \dot{\tilde\theta}
+  =
+  \frac{\dd}{\dd t}(\hat\theta-\theta_\star)
+  =
+  \dot{\hat\theta}.
+\]
+于是
+\begin{align}
+  \dot V
+  &=
+  e\dot e+\frac{1}{\gamma}\tilde\theta\dot{\tilde\theta}
+  \notag\\
+  &=
+  e\dot e+\frac{1}{\gamma}\tilde\theta\dot{\hat\theta}.
+  \label{eq:projection-chapter-sigma-vdot-start}
+\end{align}
+把式 \eqref{eq:projection-chapter-sigma-clean-error} 和式 \eqref{eq:projection-chapter-sigma-law} 代入，得到
+\begin{align}
+  \dot V
+  &=
+  e(-a_m e+\tilde\theta\phi)
+  +
+  \frac{1}{\gamma}\tilde\theta
+  (-\gamma e\phi-\sigma\hat\theta)
+  \notag\\
+  &=
+  -a_m e^2+\tilde\theta e\phi
+  -
+  \tilde\theta e\phi
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  \notag\\
+  &=
+  -a_m e^2
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\hat\theta.
+  \label{eq:projection-chapter-sigma-vdot-with-leakage}
+\end{align}
+现在把 \(\hat\theta=\tilde\theta+\theta_\star\) 代入最后一项：
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  &=
+  -\frac{\sigma}{\gamma}\tilde\theta(\tilde\theta+\theta_\star)
+  \notag\\
+  &=
+  -\frac{\sigma}{\gamma}\tilde\theta^2
+  -
+  \frac{\sigma}{\gamma}\tilde\theta\theta_\star.
+  \label{eq:projection-chapter-sigma-leakage-split}
+\end{align}
+第一项是负项，第二项符号不确定。对第二项使用 Young 不等式：
+\[
+  \abs{\tilde\theta\theta_\star}
+  \le
+  \frac{1}{2}\tilde\theta^2+\frac{1}{2}\theta_\star^2.
+\]
+因此
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\theta_\star
+  &\le
+  \frac{\sigma}{\gamma}
+  \abs{\tilde\theta\theta_\star}
+  \notag\\
+  &\le
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:projection-chapter-sigma-cross-bound}
+\end{align}
+把式 \eqref{eq:projection-chapter-sigma-cross-bound} 代回式 \eqref{eq:projection-chapter-sigma-leakage-split}，有
+\begin{align}
+  -\frac{\sigma}{\gamma}\tilde\theta\hat\theta
+  &\le
+  -\frac{\sigma}{\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2
+  \notag\\
+  &=
+  -\frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:projection-chapter-sigma-leakage-bound}
+\end{align}
+再代回式 \eqref{eq:projection-chapter-sigma-vdot-with-leakage}，得到
+\begin{equation}
+  \dot V
+  \le
+  -a_m e^2
+  -
+  \frac{\sigma}{2\gamma}\tilde\theta^2
+  +
+  \frac{\sigma}{2\gamma}\theta_\star^2.
+  \label{eq:projection-chapter-sigma-bias-bound}
+\end{equation}
+\end{proofbox}
+
+式 \eqref{eq:projection-chapter-sigma-bias-bound} 把 \(\sigma\)-修改的优点和问题都写出来了。前两个负项说明它确实会压住误差和参数漂移；最后的常数项说明它也会引入一个由真实参数 \(\theta_\star\) 决定的最终界。真实参数越远离原点，这个常数项可能越明显。若为了强行压漂移而把 \(\sigma\) 取得很大，这个常数项也会跟着变大。
+
+\begin{examplebox}[title=泄漏项会把参数往零拉]
+设真实参数是
+\[
+  \theta_\star=5.
+\]
+如果暂时没有误差信号推动参数更新，只剩下泄漏项
+\[
+  \dot{\hat\theta}=-\sigma\hat\theta,
+\]
+那么
+\[
+  \hat\theta(t)=\hat\theta(0)e^{-\sigma t}.
+\]
+即使一开始估计完全正确，取 \(\hat\theta(0)=5\)，也有
+\[
+  \hat\theta(t)=5e^{-\sigma t},
+  \qquad
+  \tilde\theta(t)=\hat\theta(t)-\theta_\star
+  =
+  5e^{-\sigma t}-5.
+\]
+当 \(t\to\infty\) 时，
+\[
+  \hat\theta(t)\to0,
+  \qquad
+  \tilde\theta(t)\to-5.
+\]
+这个例子不是说真实闭环里参数一定这样走，因为实际系统里还有误差信号项 \(-\gamma e\phi\)。它只是说明一件事：\(\sigma\)-修改的回拉方向是原点，不是真实参数。它能防漂移，但不能保证参数估计保持在真实参数附近。
+\end{examplebox}
+
+\begin{examplebox}[title=有用的更新信号也会被泄漏项抵消]
+再看一个更接近实际的简化模型。假设某段时间里误差信号给参数的推动近似为一个常数 \(q>0\)，于是
+\[
+  \dot{\hat\theta}=q-\sigma\hat\theta.
+\]
+平衡点由 \(\dot{\hat\theta}=0\) 给出：
+\[
+  q-\sigma\hat\theta=0,
+  \qquad
+  \sigma\hat\theta=q,
+  \qquad
+  \hat\theta=\frac{q}{\sigma}.
+\]
+如果 \(q=2\)、\(\sigma=1\)，参数会靠近 \(2\)。如果 \(q=2\)、\(\sigma=4\)，参数会靠近 \(0.5\)。同样的误差信息，在更大的 \(\sigma\) 下会被更强地压回去。
+
+所以 \(\sigma\) 取得大，不只是“更稳”；它也意味着控制器更不愿意相信误差信号带来的参数调整。这个取舍正是 \(\sigma\)-修改的核心问题。
+\end{examplebox}
+
+\section{投影算法想解决什么}
+
+很多系统里，我们虽然不知道真实参数的精确值，却知道它大概不可能跑出某个物理范围。比如电阻不应该是负数，质量不应该是负数，摩擦系数通常有一个合理上限，输入增益的符号也可能由执行器方向决定。
+
+\(\sigma\)-修改没有直接利用这种物理范围。它的默认目标是原点：估计值越大，越往零拉。投影算法的想法不同。它先给参数估计规定一个允许集合，然后让参数在集合内部自由更新；只有当参数更新要把估计值推出集合时，才把这部分“往外推”的动作截掉。
+
+先看最简单的一维情形。假设我们知道
+\begin{equation}
+  \theta_\star\in\Omega,
+  \qquad
+  \Omega=[\theta_{\min},\theta_{\max}].
+  \label{eq:projection-chapter-scalar-set}
+\end{equation}
+这里 \(\Omega\) 是允许的参数范围。比如估计一个正电阻时，可以取 \(\theta_{\min}>0\)。如果原来的自适应律写成
+\begin{equation}
+  \dot{\hat\theta}=\psi(t),
+  \label{eq:projection-chapter-raw-update}
+\end{equation}
+其中 \(\psi(t)\) 表示当前时刻自适应律想让参数往哪个方向走，那么投影算法把它改成
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi).
+  \label{eq:projection-chapter-projected-update}
+\end{equation}
+对区间 \(\Omega=[\theta_{\min},\theta_{\max}]\)，最直观的投影可以写成
+\begin{equation}
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)
+  =
+  \begin{cases}
+    0,
+    & \hat\theta=\theta_{\max},\ \psi>0,\\
+    0,
+    & \hat\theta=\theta_{\min},\ \psi<0,\\
+    \psi,
+    & \text{其他情况}.
+  \end{cases}
+  \label{eq:projection-chapter-scalar-proj}
+\end{equation}
+这三个分支的意思很朴素：
+
+\begin{itemize}
+  \item 如果参数已经在上边界，原更新还想继续往上推，就不允许；
+  \item 如果参数已经在下边界，原更新还想继续往下推，也不允许；
+  \item 其他时候，原更新方向不会把参数推出区间，所以照常更新。
+\end{itemize}
+
+\begin{examplebox}[title=电阻估计的投影]
+假设某个电路中的电阻 \(R_\star\) 不知道，但根据器件规格可以确定
+\[
+  1\le R_\star\le 20.
+\]
+于是估计值可以限制在
+\[
+  \hat R\in[1,20].
+\]
+若当前 \(\hat R=1\)，原始更新方向是 \(\psi=-0.8\)，它想把电阻估计推到 \(1\) 以下，这不符合物理范围，所以投影后取
+\[
+  \operatorname{Proj}_{[1,20]}(1,-0.8)=0.
+\]
+若当前 \(\hat R=1\)，原始更新方向是 \(\psi=0.8\)，它会把估计值推回区间内部，所以允许：
+\[
+  \operatorname{Proj}_{[1,20]}(1,0.8)=0.8.
+\]
+若当前 \(\hat R=10\)，估计值在区间内部，不管 \(\psi=0.8\) 还是 \(\psi=-0.8\)，都先按原自适应律更新。投影算法并不是时时刻刻压制自适应律，它只是不让参数估计跑出我们事先相信的物理范围。
+\end{examplebox}
+
+\section{投影为什么不会让参数跑出范围}
+
+投影算法首先要保证一件最基本的事：如果一开始 \(\hat\theta(0)\in\Omega\)，那么之后 \(\hat\theta(t)\) 也应该一直留在 \(\Omega\) 里。
+
+\begin{proofbox}
+设
+\[
+  \Omega=[\theta_{\min},\theta_{\max}],
+  \qquad
+  \hat\theta(0)\in\Omega.
+\]
+只需要看边界处会发生什么。
+
+\smallskip
+\noindent\textbf{上边界。}
+当
+\[
+  \hat\theta=\theta_{\max}
+\]
+时，如果 \(\psi>0\)，原始更新会让 \(\hat\theta\) 继续增大。根据式 \eqref{eq:projection-chapter-scalar-proj}，
+\[
+  \dot{\hat\theta}
+  =
+  \operatorname{Proj}_{\Omega}(\theta_{\max},\psi)
+  =
+  0.
+\]
+所以估计值不会穿过上边界。
+
+如果 \(\psi\le0\)，则根据式 \eqref{eq:projection-chapter-scalar-proj}，
+\[
+  \dot{\hat\theta}
+  =
+  \psi
+  \le0.
+\]
+这表示估计值要么停在边界，要么向区间内部运动，也不会穿过上边界。
+
+\smallskip
+\noindent\textbf{下边界。}
+当
+\[
+  \hat\theta=\theta_{\min}
+\]
+时，如果 \(\psi<0\)，原始更新会让 \(\hat\theta\) 继续减小。根据式 \eqref{eq:projection-chapter-scalar-proj}，
+\[
+  \dot{\hat\theta}
+  =
+  \operatorname{Proj}_{\Omega}(\theta_{\min},\psi)
+  =
+  0.
+\]
+所以估计值不会穿过下边界。
+
+如果 \(\psi\ge0\)，则
+\[
+  \dot{\hat\theta}
+  =
+  \psi
+  \ge0.
+\]
+这表示估计值要么停在边界，要么向区间内部运动，也不会穿过下边界。
+
+区间内部的点离边界还有距离，短时间内按 \(\dot{\hat\theta}=\psi\) 更新没有问题；一旦到达边界，上面的规则就会接管。因此，只要初始值在 \(\Omega\) 内，投影后的估计值就不会离开 \(\Omega\)。
+\end{proofbox}
+
+\section{投影为什么不破坏 Lyapunov 证明}
+
+投影不仅要把参数限制在范围内，还要和 Lyapunov 推导配合。关键性质是下面这个不等式：
+\begin{equation}
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  \le0,
+  \qquad
+  \tilde\theta=\hat\theta-\theta_\star,
+  \qquad
+  \theta_\star\in\Omega.
+  \label{eq:projection-chapter-key-inequality}
+\end{equation}
+这句话的意思是：投影算法相对于原更新律只会去掉“把估计值往错误方向推出边界”的部分；在 Lyapunov 导数里，这个改动不会产生正项。
+
+\begin{proofbox}
+按照式 \eqref{eq:projection-chapter-scalar-proj} 分情况证明。
+
+\smallskip
+\noindent\textbf{第一种情况：投影没有改动原更新。}
+如果
+\[
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)=\psi,
+\]
+那么
+\[
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  =
+  \psi-\psi
+  =
+  0.
+\]
+于是
+\[
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  =
+  \tilde\theta\cdot0
+  =
+  0
+  \le0.
+\]
+
+\smallskip
+\noindent\textbf{第二种情况：估计值在上边界，原更新还想往外推。}
+此时
+\[
+  \hat\theta=\theta_{\max},
+  \qquad
+  \psi>0,
+  \qquad
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)=0.
+\]
+因为真实参数也在区间内，所以
+\[
+  \theta_\star\le\theta_{\max}.
+\]
+于是
+\[
+  \tilde\theta
+  =
+  \hat\theta-\theta_\star
+  =
+  \theta_{\max}-\theta_\star
+  \ge0.
+\]
+再计算投影改动项：
+\begin{align}
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  &=
+  \tilde\theta(0-\psi)
+  \notag\\
+  &=
+  -\tilde\theta\psi.
+\end{align}
+由于 \(\tilde\theta\ge0\) 且 \(\psi>0\)，所以
+\[
+  -\tilde\theta\psi\le0.
+\]
+
+\smallskip
+\noindent\textbf{第三种情况：估计值在下边界，原更新还想往外推。}
+此时
+\[
+  \hat\theta=\theta_{\min},
+  \qquad
+  \psi<0,
+  \qquad
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)=0.
+\]
+因为真实参数也在区间内，所以
+\[
+  \theta_\star\ge\theta_{\min}.
+\]
+于是
+\[
+  \tilde\theta
+  =
+  \hat\theta-\theta_\star
+  =
+  \theta_{\min}-\theta_\star
+  \le0.
+\]
+再计算投影改动项：
+\begin{align}
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  &=
+  \tilde\theta(0-\psi)
+  \notag\\
+  &=
+  \tilde\theta(-\psi).
+\end{align}
+由于 \(\psi<0\)，所以
+\[
+  -\psi>0.
+\]
+又因为 \(\tilde\theta\le0\)，所以
+\[
+  \tilde\theta(-\psi)\le0.
+\]
+
+三种情况覆盖了式 \eqref{eq:projection-chapter-scalar-proj} 的所有分支，因此式 \eqref{eq:projection-chapter-key-inequality} 成立。
+\end{proofbox}
+
+现在把这个性质放回 Lyapunov 推导。仍然使用误差方程 \eqref{eq:projection-chapter-sigma-clean-error} 和 Lyapunov 函数 \eqref{eq:projection-chapter-sigma-v}。标准自适应律的原始更新方向是
+\begin{equation}
+  \psi=-\gamma e\phi.
+  \label{eq:projection-chapter-standard-psi}
+\end{equation}
+加入投影后取
+\begin{equation}
+  \dot{\hat\theta}
+  =
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi).
+  \label{eq:projection-chapter-proj-law-for-proof}
+\end{equation}
+
+\begin{proofbox}
+由式 \eqref{eq:projection-chapter-sigma-v}，
+\[
+  \dot V
+  =
+  e\dot e+\frac{1}{\gamma}\tilde\theta\dot{\hat\theta}.
+\]
+把误差方程 \eqref{eq:projection-chapter-sigma-clean-error} 和投影更新律 \eqref{eq:projection-chapter-proj-law-for-proof} 代入：
+\begin{align}
+  \dot V
+  &=
+  e(-a_m e+\tilde\theta\phi)
+  +
+  \frac{1}{\gamma}
+  \tilde\theta
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)
+  \notag\\
+  &=
+  -a_m e^2
+  +
+  \tilde\theta e\phi
+  +
+  \frac{1}{\gamma}
+  \tilde\theta
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi).
+  \label{eq:projection-chapter-vdot-before-psi}
+\end{align}
+由式 \eqref{eq:projection-chapter-standard-psi} 可知
+\[
+  \psi=-\gamma e\phi.
+\]
+两边同除以 \(-\gamma\)，得到
+\[
+  e\phi=-\frac{1}{\gamma}\psi.
+\]
+因此
+\[
+  \tilde\theta e\phi
+  =
+  -\frac{1}{\gamma}\tilde\theta\psi.
+\]
+把它代入式 \eqref{eq:projection-chapter-vdot-before-psi}：
+\begin{align}
+  \dot V
+  &=
+  -a_m e^2
+  -
+  \frac{1}{\gamma}\tilde\theta\psi
+  +
+  \frac{1}{\gamma}
+  \tilde\theta
+  \operatorname{Proj}_{\Omega}(\hat\theta,\psi)
+  \notag\\
+  &=
+  -a_m e^2
+  +
+  \frac{1}{\gamma}
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right].
+  \label{eq:projection-chapter-vdot-with-proj-correction}
+\end{align}
+根据式 \eqref{eq:projection-chapter-key-inequality}，
+\[
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  \le0.
+\]
+又因为 \(\gamma>0\)，所以
+\[
+  \frac{1}{\gamma}
+  \tilde\theta
+  \left[
+    \operatorname{Proj}_{\Omega}(\hat\theta,\psi)-\psi
+  \right]
+  \le0.
+\]
+于是由式 \eqref{eq:projection-chapter-vdot-with-proj-correction} 得到
+\begin{equation}
+  \dot V\le -a_m e^2.
+  \label{eq:projection-chapter-vdot-final}
+\end{equation}
+\end{proofbox}
+
+这就是投影算法在自适应控制里很受欢迎的原因。它一方面把估计值限制在预设范围内，另一方面又不会把 Lyapunov 导数推坏。和 \(\sigma\)-修改相比，它不需要一直把参数往原点拉；只要参数还在合理范围内，原来的自适应律照常工作。
+
+\section{\texorpdfstring{\(\sigma\)-修改}{σ-修改}和投影算法的区别}
+
+\(\sigma\)-修改和投影算法都属于鲁棒修改，但它们解决问题的方式不同。
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+方法 & 主要动作 & 典型代价 \\
+\midrule
+\(\sigma\)-修改
+& 一直加入 \(-\sigma\hat\theta\)，把估计值往原点拉
+& 可能引入参数偏差 \\
+投影算法
+& 只在边界处截掉向外的更新方向
+& 需要事先给定参数范围 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+如果对参数范围几乎没有任何先验知识，\(\sigma\)-修改更容易直接使用。只要选择一个 \(\sigma>0\)，就能给参数更新加上泄漏项。
+
+如果确实知道参数范围，投影算法通常更符合物理直觉。例如质量、阻尼、电阻、执行器增益这些量往往有明确的工程范围。此时与其把估计值无条件拉向零，不如让它留在可信集合内自由调整。这样既避免了参数跑飞，也减少了不必要的偏差。
+
+不过投影算法也不是万能的。它的前提是参数真实值 \(\theta_\star\) 确实在我们给定的集合 \(\Omega\) 里。如果这个集合给得太窄，把真实参数排除在外，那么投影算法会把估计值限制在错误范围内，控制性能也会受到影响。因此投影算法的本质不是“自动找到正确参数”，而是把自适应律和可靠的物理先验结合起来。
