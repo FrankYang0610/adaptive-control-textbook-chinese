@@ -1,10 +1,10 @@
-\chapter{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+\chapter{\texorpdfstring{\(\sigma\)-修改}{σ-修改}}
 
 第十二章讲到，标准自适应律最容易出问题的地方，是它很像一个没有边界感的积分器。误差信号不断进入参数更新律，参数估计值就不断积累这些信息。理想情况下，这些信息确实来自参数误差；但真实系统里有扰动、噪声和未建模动态，误差信号里就会混入一些自适应律解释不了的东西。标准自适应律看不出它们的来源，仍然会继续调整参数，于是参数可能慢慢漂移。
 
 \(\sigma\)-修改（\(\sigma\)-modification）是最经典、也最容易理解的一种鲁棒修改。它的想法很朴素：既然标准自适应律像一个积分器，那就给这个积分器加一个阻尼项，让参数估计值不要无限跑远。
 
-\section{从标准自适应律到 \texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+\section{从标准自适应律到 \texorpdfstring{\(\sigma\)-修改}{σ-修改}}
 
 先继续使用第十二章的标量记号。设 \(\hat\theta\) 是控制器内部正在更新的某个参数估计值，标准自适应律可以写成
 \begin{equation}
@@ -507,7 +507,7 @@
   \label{fig:sigma-comparison-curves}
 \end{figure}
 
-\section{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}能保证什么}
+\section{\texorpdfstring{\(\sigma\)-修改}{σ-修改}能保证什么}
 
 从式 \eqref{eq:sigma-final-uub-inequality} 可以看出，\(\sigma\)-修改通常保证的不是渐近收敛到零，而是一致最终有界（uniform ultimate boundedness, UUB）。这句话听起来抽象，其实意思很具体：误差和参数估计不会无限发散，而是在一段时间后进入某个有限范围，并留在这个范围附近。
 
@@ -538,7 +538,7 @@
 
 所以 \(\sigma\)-修改的结论要说得准确一点：它用“允许一个小的最终误差范围”换取“参数不无限漂移”。这正是鲁棒自适应控制和理想 MRAC 的区别。理想 MRAC 在干净模型下追求漂亮的 \(\dot V\le0\) 和误差收敛；鲁棒修改在不干净的真实系统里，更关心所有信号不要跑飞。
 
-\section{矩阵形式的 \texorpdfstring{\(\sigma\)-修改}{sigma-修改}}
+\section{矩阵形式的 \texorpdfstring{\(\sigma\)-修改}{σ-修改}}
 
 前面用一个标量 \(\hat\theta\) 讲 \(\sigma\)-修改，是为了先看清楚机制。真正的多维 MRAC 里，控制器更新的通常不是一个数，而是矩阵参数。例如第九章输入矩阵已知时，控制律写成
 \[
@@ -1290,7 +1290,7 @@
 
 所以矩阵版和标量版的结论是同一个：\(\sigma\)-修改用泄漏项阻止参数矩阵无限漂移，但因为泄漏项拉的是 \(\hat{\mat{K}}_x,\hat{\mat{K}}_r\)，不是无法直接使用的 \(\tilde{\mat{K}}_x,\tilde{\mat{K}}_r\)，所以证明里会多出由 \(\mat{K}_x^\star,\mat{K}_r^\star\) 决定的常数项。最后得到的仍然是一致最终有界，而不是理想的零误差渐近收敛。
 
-\section{\texorpdfstring{\(\sigma\)}{sigma} 应该怎样理解}
+\section{\texorpdfstring{\(\sigma\)}{σ} 应该怎样理解}
 
 \(\sigma\) 是一个设计参数。它越大，参数估计值被拉回原点的力量越强；它越小，\(\sigma\)-修改越接近标准自适应律。
 
@@ -1312,7 +1312,7 @@
 因此，\(\sigma\)-修改不是让系统“更自适应”，而是让自适应过程更保守。它承认真实系统里有一些误差不能靠参数估计全部解释，所以给参数更新加上一点克制。
 \end{examplebox}
 
-\section{\texorpdfstring{\(\sigma\)-修改}{sigma-修改}和标准 MRAC 的关系}
+\section{\texorpdfstring{\(\sigma\)-修改}{σ-修改}和标准 MRAC 的关系}
 
 \(\sigma\)-修改并没有改变 MRAC 的基本结构。参考模型、跟踪误差、参数估计、Lyapunov 函数这些核心对象都还在。它只是在参数更新律上多加了一个简单项：
 \[

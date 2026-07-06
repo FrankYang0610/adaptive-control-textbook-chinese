@@ -908,6 +908,175 @@ Lyapunov 函数通常是一个标量函数，但它的输入是向量。设
   +\frac{\partial V}{\partial x_n}\dd x_n.
   \label{eq:scalar-function-differential}
 \end{equation}
+
+\begin{proofbox}
+为了不直接跳到多元 Taylor 展开，可以先把这个问题变成一元问题。因为 $\dd\vect{x}$ 是一个很小的向量，所以可以把它写成
+\[
+  \dd\vect{x}=\epsilon\vect{v},
+\]
+其中 $\epsilon>0$ 是一个很小的标量，$\vect{v}$ 表示变化方向。于是
+\[
+  \dd x_i=\epsilon v_i,
+  \qquad
+  i=1,2,\ldots,n.
+\]
+这样做的好处是：真正的小量现在明确变成了 $\epsilon$。
+
+沿着方向 $\vect{v}$ 定义一条曲线
+\[
+  \vect{x}(\epsilon)
+  =
+  \vect{x}+\epsilon\vect{v}.
+\]
+当 $\epsilon=0$ 时，
+\[
+  \vect{x}(0)=\vect{x};
+\]
+当 $\epsilon$ 取当前这个小值时，
+\[
+  \vect{x}(\epsilon)
+  =
+  \vect{x}+\epsilon\vect{v}
+  =
+  \vect{x}+\dd\vect{x}.
+\]
+
+现在把多元函数 $V(\vect{x})$ 沿着这条曲线看成一个一元函数：
+\[
+  g(\epsilon)
+  =
+  V(\vect{x}(\epsilon))
+  =
+  V(\vect{x}+\epsilon\vect{v}).
+\]
+于是
+\[
+  g(0)=V(\vect{x}),
+  \qquad
+  g(\epsilon)=V(\vect{x}+\dd\vect{x}).
+\]
+对一元函数 $g(\epsilon)$ 在 $\epsilon=0$ 处做一阶 Taylor 展开，一般形式是
+\[
+  g(\epsilon)
+  =
+  g(0)
+  +
+  g'(0)\epsilon
+  +
+  o(\epsilon).
+\]
+这里 $o(\epsilon)$ 表示比 $\epsilon$ 更高阶的小量。把 $g(0)$ 和 $g(\epsilon)$ 换回 $V$，得到
+\[
+  V(\vect{x}+\dd\vect{x})
+  =
+  V(\vect{x})
+  +
+  g'(0)\epsilon
+  +
+  o(\epsilon).
+\]
+
+下面计算 $g'(0)$。由于
+\[
+  \vect{x}(\epsilon)
+  =
+  \begin{bmatrix}
+    x_1+\epsilon v_1&
+    x_2+\epsilon v_2&
+    \cdots&
+    x_n+\epsilon v_n
+  \end{bmatrix}\transpose,
+\]
+所以第 $i$ 个分量满足
+\[
+  x_i(\epsilon)=x_i+\epsilon v_i,
+  \qquad
+  \frac{\dd x_i(\epsilon)}{\dd\epsilon}=v_i.
+\]
+由链式法则，
+\begin{align}
+  g'(\epsilon)
+  &=
+  \frac{\partial V}{\partial x_1}\frac{\dd x_1(\epsilon)}{\dd\epsilon}
+  +
+  \frac{\partial V}{\partial x_2}\frac{\dd x_2(\epsilon)}{\dd\epsilon}
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}\frac{\dd x_n(\epsilon)}{\dd\epsilon}
+  \notag\\
+  &=
+  \frac{\partial V}{\partial x_1}v_1
+  +
+  \frac{\partial V}{\partial x_2}v_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}v_n.
+\end{align}
+在 $\epsilon=0$ 处，上式里的偏导数都在原点 $\vect{x}$ 处取值。因此
+\[
+  g'(0)
+  =
+  \frac{\partial V}{\partial x_1}v_1
+  +
+  \frac{\partial V}{\partial x_2}v_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}v_n.
+\]
+两边乘以 $\epsilon$，得到
+\begin{align}
+  g'(0)\epsilon
+  &=
+  \frac{\partial V}{\partial x_1}\epsilon v_1
+  +
+  \frac{\partial V}{\partial x_2}\epsilon v_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}\epsilon v_n
+  \notag\\
+  &=
+  \frac{\partial V}{\partial x_1}\dd x_1
+  +
+  \frac{\partial V}{\partial x_2}\dd x_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}\dd x_n.
+\end{align}
+
+因此
+\[
+  V(\vect{x}+\dd\vect{x})-V(\vect{x})
+  =
+  \frac{\partial V}{\partial x_1}\dd x_1
+  +
+  \frac{\partial V}{\partial x_2}\dd x_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}\dd x_n
+  +
+  o(\epsilon).
+\]
+微分 $\dd V$ 只保留 $V(\vect{x}+\dd\vect{x})-V(\vect{x})$ 中关于小变化的一阶线性部分，所以
+\[
+  \dd V
+  =
+  \frac{\partial V}{\partial x_1}\dd x_1
+  +
+  \frac{\partial V}{\partial x_2}\dd x_2
+  +
+  \cdots
+  +
+  \frac{\partial V}{\partial x_n}\dd x_n.
+\]
+也就是说，每个坐标的小变化 $\dd x_i$ 都会按对应敏感度 $\frac{\partial V}{\partial x_i}$ 影响 $V$，最后把所有方向的一阶影响加起来。
+\end{proofbox}
+
 把这些偏导数组成一个向量，称为 $V$ 对 $\vect{x}$ 的梯度：
 \begin{equation}
   \nabla V(\vect{x})
