@@ -1,0 +1,760 @@
+\chapter{一致最终有界性}
+
+第十三章的 \(\sigma\)-修改最后得到过
+\begin{equation}
+  \dot V\le -\alpha V+C,
+  \qquad
+  \alpha>0,\quad C>0.
+  \label{eq:uub-starting-inequality}
+\end{equation}
+第十三章式 \eqref{eq:sigma-final-uub-inequality} 和矩阵形式的式 \eqref{eq:sigma-matrix-uub-form} 都是这个形状。这个不等式是鲁棒自适应控制里非常重要的结论：它不再说 \(V\) 一定单调下降到零，而是说 \(V\) 太大时一定会被拉回来。
+
+这一章专门把式 \eqref{eq:uub-starting-inequality} 讲清楚。它到底能推出什么？为什么它对应一致最终有界性（uniform ultimate boundedness, UUB）？又怎样从 \(V\) 的有界性推出误差和参数估计的有界性？这些问题如果不先弄清楚，后面继续看 \(\sigma\)-修改、投影算法、死区修改和归一化时，就容易只看到一堆技巧，而看不见它们共同的数学骨架。
+
+\section{从 \texorpdfstring{\(\dot V\le-\alpha V+C\)}{Vdot <= -alpha V + C} 开始}
+
+先把式 \eqref{eq:uub-starting-inequality} 和理想 MRAC 里的结论对比一下。理想情况下，我们经常希望得到
+\begin{equation}
+  \dot V\le0.
+  \label{eq:uub-ideal-nonincreasing}
+\end{equation}
+这说明 \(V(t)\) 不增加。若还能结合 Barbalat 引理或其他条件，甚至可以进一步证明误差趋于零。
+
+鲁棒自适应控制里情况不一样。因为扰动、噪声、未建模动态或泄漏项带来的偏差，推导中常常会剩下一个常数 \(C\)。于是我们得到的不是式 \eqref{eq:uub-ideal-nonincreasing}，而是式 \eqref{eq:uub-starting-inequality}。
+
+这个式子不能直接说 \(\dot V\le0\)。如果 \(V\) 很小，右边
+\[
+  -\alpha V+C
+\]
+可能是正的。但是如果 \(V\) 很大，\(-\alpha V\) 会压过 \(C\)，右边就会变成负数。具体地说，当
+\begin{equation}
+  V>\frac{C}{\alpha}
+  \label{eq:uub-threshold}
+\end{equation}
+时，有
+\[
+  \alpha V>C,
+  \qquad
+  -\alpha V<-C,
+  \qquad
+  -\alpha V+C<0.
+\]
+因此
+\[
+  \dot V<0.
+\]
+这只是第一层直觉：\(V\) 超过 \(C/\alpha\) 时会下降。但严格地说，我们还需要证明 \(V(t)\) 到底会被压到什么范围、什么时候进入这个范围、进入以后能不能保持在附近。
+
+\section{比较系统}
+
+为了分析式 \eqref{eq:uub-starting-inequality}，先引入一个标量比较系统：
+\begin{equation}
+  \dot W=-\alpha W+C,
+  \qquad
+  W(0)=V(0).
+  \label{eq:uub-comparison-system}
+\end{equation}
+它和式 \eqref{eq:uub-starting-inequality} 的区别在于：\(W\) 满足等式，而 \(V\) 只满足不等式。直觉上，既然 \(V\) 的增长速度不超过 \(W\) 的增长速度，并且两者初始值相同，那么 \(V(t)\) 应该不会超过 \(W(t)\)。下面把这件事证明出来。
+
+\begin{proofbox}
+设 \(V(t)\) 满足式 \eqref{eq:uub-starting-inequality}，\(W(t)\) 满足式 \eqref{eq:uub-comparison-system}。定义
+\[
+  z(t)=V(t)-W(t).
+\]
+因为 \(W(0)=V(0)\)，所以
+\[
+  z(0)=V(0)-W(0)=0.
+\]
+对 \(z(t)\) 求导：
+\begin{align}
+  \dot z
+  &=
+  \dot V-\dot W.
+  \label{eq:uub-zdot-start}
+\end{align}
+由式 \eqref{eq:uub-starting-inequality}，
+\[
+  \dot V\le -\alpha V+C.
+\]
+由式 \eqref{eq:uub-comparison-system}，
+\[
+  \dot W=-\alpha W+C.
+\]
+代入式 \eqref{eq:uub-zdot-start}，得到
+\begin{align}
+  \dot z
+  &\le
+  (-\alpha V+C)-(-\alpha W+C)
+  \notag\\
+  &=
+  -\alpha V+C+\alpha W-C
+  \notag\\
+  &=
+  -\alpha(V-W)
+  \notag\\
+  &=
+  -\alpha z.
+  \label{eq:uub-z-inequality}
+\end{align}
+把式 \eqref{eq:uub-z-inequality} 改写成
+\[
+  \dot z+\alpha z\le0.
+\]
+两边同乘以正数 \(e^{\alpha t}\)，不等号方向不变：
+\[
+  e^{\alpha t}\dot z+\alpha e^{\alpha t}z\le0.
+\]
+注意左边正好是乘积 \(e^{\alpha t}z(t)\) 的导数：
+\[
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\alpha t}z(t)
+  \right)
+  =
+  e^{\alpha t}\dot z(t)+\alpha e^{\alpha t}z(t).
+\]
+因此
+\[
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\alpha t}z(t)
+  \right)
+  \le0.
+\]
+从 \(0\) 到 \(t\) 积分：
+\begin{align}
+  e^{\alpha t}z(t)-e^{0}z(0)
+  &\le0.
+\end{align}
+因为 \(z(0)=0\)，所以
+\[
+  e^{\alpha t}z(t)\le0.
+\]
+又因为 \(e^{\alpha t}>0\)，所以
+\[
+  z(t)\le0.
+\]
+也就是
+\begin{equation}
+  V(t)\le W(t),
+  \qquad
+  t\ge0.
+  \label{eq:uub-comparison-result}
+\end{equation}
+\end{proofbox}
+
+式 \eqref{eq:uub-comparison-result} 是比较思想的核心。之后只要把 \(W(t)\) 解出来，就能得到 \(V(t)\) 的上界。
+
+\section{求解比较系统}
+
+现在解式 \eqref{eq:uub-comparison-system}：
+\[
+  \dot W=-\alpha W+C.
+\]
+这个方程是一阶线性微分方程。为了不跳步，直接用积分因子一步一步求解。
+
+\begin{proofbox}
+从
+\[
+  \dot W=-\alpha W+C
+\]
+开始，把 \(-\alpha W\) 移到左边：
+\[
+  \dot W+\alpha W=C.
+\]
+两边同乘以积分因子 \(e^{\alpha t}\)：
+\[
+  e^{\alpha t}\dot W+\alpha e^{\alpha t}W
+  =
+  C e^{\alpha t}.
+\]
+左边是 \(e^{\alpha t}W(t)\) 的导数，因为
+\[
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\alpha t}W(t)
+  \right)
+  =
+  \alpha e^{\alpha t}W(t)+e^{\alpha t}\dot W(t).
+\]
+所以
+\[
+  \frac{\dd}{\dd t}
+  \left(
+    e^{\alpha t}W(t)
+  \right)
+  =
+  C e^{\alpha t}.
+\]
+从 \(0\) 到 \(t\) 积分：
+\begin{align}
+  e^{\alpha t}W(t)-e^0 W(0)
+  &=
+  \int_0^t C e^{\alpha \tau}\,\dd\tau
+  \notag\\
+  &=
+  C\int_0^t e^{\alpha \tau}\,\dd\tau.
+\end{align}
+因为
+\[
+  \int_0^t e^{\alpha \tau}\,\dd\tau
+  =
+  \left.
+  \frac{1}{\alpha}e^{\alpha \tau}
+  \right|_{\tau=0}^{\tau=t}
+  =
+  \frac{1}{\alpha}
+  \left(
+    e^{\alpha t}-1
+  \right),
+\]
+所以
+\[
+  e^{\alpha t}W(t)-W(0)
+  =
+  \frac{C}{\alpha}
+  \left(
+    e^{\alpha t}-1
+  \right).
+\]
+于是
+\[
+  e^{\alpha t}W(t)
+  =
+  W(0)
+  +
+  \frac{C}{\alpha}
+  \left(
+    e^{\alpha t}-1
+  \right).
+\]
+两边同乘以 \(e^{-\alpha t}\)，得到
+\begin{align}
+  W(t)
+  &=
+  e^{-\alpha t}W(0)
+  +
+  \frac{C}{\alpha}
+  e^{-\alpha t}
+  \left(
+    e^{\alpha t}-1
+  \right)
+  \notag\\
+  &=
+  e^{-\alpha t}W(0)
+  +
+  \frac{C}{\alpha}
+  \left(
+    1-e^{-\alpha t}
+  \right).
+  \label{eq:uub-comparison-solution}
+\end{align}
+\end{proofbox}
+
+再结合 \(W(0)=V(0)\) 和式 \eqref{eq:uub-comparison-result}，立刻得到
+\begin{equation}
+  V(t)
+  \le
+  e^{-\alpha t}V(0)
+  +
+  \frac{C}{\alpha}
+  \left(
+    1-e^{-\alpha t}
+  \right).
+  \label{eq:uub-v-upper-bound}
+\end{equation}
+这就是式 \eqref{eq:uub-starting-inequality} 真正推出的显式上界。
+
+\section{最终界从哪里来}
+
+把式 \eqref{eq:uub-v-upper-bound} 稍微整理一下：
+\begin{align}
+  V(t)
+  &\le
+  e^{-\alpha t}V(0)
+  +
+  \frac{C}{\alpha}
+  -
+  \frac{C}{\alpha}e^{-\alpha t}
+  \notag\\
+  &=
+  \frac{C}{\alpha}
+  +
+  e^{-\alpha t}
+  \left(
+    V(0)-\frac{C}{\alpha}
+  \right).
+  \label{eq:uub-v-bound-around-ball}
+\end{align}
+这个式子非常关键。第一项 \(C/\alpha\) 是长期留下来的部分；第二项会随着 \(t\) 增大而指数衰减。
+
+如果 \(V(0)>C/\alpha\)，那么第二项一开始是正的，之后逐渐衰减到零。因此 \(V(t)\) 被压向 \(C/\alpha\) 附近。
+
+如果 \(V(0)\le C/\alpha\)，式 \eqref{eq:uub-v-bound-around-ball} 右边的第二项不为正。此时 \(V(t)\) 至少不会被这个上界推出 \(C/\alpha\) 以上。对鲁棒控制来说，我们关心的是统一的最终范围，因此通常说
+\begin{equation}
+  \limsup_{t\to\infty}V(t)
+  \le
+  \frac{C}{\alpha}.
+  \label{eq:uub-limsup-v}
+\end{equation}
+
+\begin{proofbox}
+从式 \eqref{eq:uub-v-bound-around-ball} 出发：
+\[
+  V(t)
+  \le
+  \frac{C}{\alpha}
+  +
+  e^{-\alpha t}
+  \left(
+    V(0)-\frac{C}{\alpha}
+  \right).
+\]
+当 \(t\to\infty\) 时，
+\[
+  e^{-\alpha t}\to0.
+\]
+所以如果 \(V(0)-C/\alpha\ge0\)，则
+\[
+  e^{-\alpha t}
+  \left(
+    V(0)-\frac{C}{\alpha}
+  \right)
+  \to0.
+\]
+于是
+\[
+  \limsup_{t\to\infty}V(t)
+  \le
+  \frac{C}{\alpha}.
+\]
+
+如果 \(V(0)-C/\alpha<0\)，则式 \eqref{eq:uub-v-bound-around-ball} 给出的上界本身小于 \(C/\alpha\)。因此同样有
+\[
+  \limsup_{t\to\infty}V(t)
+  \le
+  \frac{C}{\alpha}.
+\]
+综上，式 \eqref{eq:uub-limsup-v} 成立。
+\end{proofbox}
+
+不过在很多教材里，一致最终有界性还会说得更具体：给定任意小的 \(\varepsilon>0\)，最终会进入
+\[
+  V(t)\le \frac{C}{\alpha}+\varepsilon
+\]
+这个范围。下面把进入时间也算出来。
+
+\begin{proofbox}
+假设初始值有统一上界
+\[
+  V(0)\le R.
+\]
+由式 \eqref{eq:uub-v-bound-around-ball}，
+\[
+  V(t)
+  \le
+  \frac{C}{\alpha}
+  +
+  e^{-\alpha t}
+  \left(
+    V(0)-\frac{C}{\alpha}
+  \right).
+\]
+因为 \(V(0)\le R\)，所以
+\[
+  V(0)-\frac{C}{\alpha}
+  \le
+  R-\frac{C}{\alpha}.
+\]
+若 \(R>C/\alpha+\varepsilon\)，则
+\[
+  V(t)
+  \le
+  \frac{C}{\alpha}
+  +
+  e^{-\alpha t}
+  \left(
+    R-\frac{C}{\alpha}
+  \right).
+\]
+希望右边不超过 \(C/\alpha+\varepsilon\)，只需要
+\[
+  e^{-\alpha t}
+  \left(
+    R-\frac{C}{\alpha}
+  \right)
+  \le
+  \varepsilon.
+\]
+因为 \(R-C/\alpha>0\)，两边同除以它：
+\[
+  e^{-\alpha t}
+  \le
+  \frac{\varepsilon}{R-C/\alpha}.
+\]
+取自然对数：
+\[
+  -\alpha t
+  \le
+  \ln
+  \left(
+    \frac{\varepsilon}{R-C/\alpha}
+  \right).
+\]
+两边同乘以 \(-1\)，不等号反向：
+\[
+  \alpha t
+  \ge
+  \ln
+  \left(
+    \frac{R-C/\alpha}{\varepsilon}
+  \right).
+\]
+所以只要
+\begin{equation}
+  t\ge
+  T(R,\varepsilon)
+  :=
+  \frac{1}{\alpha}
+  \ln
+  \left(
+    \frac{R-C/\alpha}{\varepsilon}
+  \right),
+  \label{eq:uub-entry-time}
+\end{equation}
+就有
+\begin{equation}
+  V(t)\le \frac{C}{\alpha}+\varepsilon.
+  \label{eq:uub-v-eventual-bound}
+\end{equation}
+如果 \(R\le C/\alpha+\varepsilon\)，初始时刻已经在这个范围内，可以直接取 \(T=0\)。
+\end{proofbox}
+
+这里的“一致”体现在：进入时间 \(T\) 可以用初始上界 \(R\) 来统一给出，而不是依赖某一个具体初值的细节。只要所有初始条件满足 \(V(0)\le R\)，它们都会在同一个时间 \(T(R,\varepsilon)\) 之后进入同一个最终范围。
+
+\section{什么叫一致最终有界}
+
+现在可以给出一个适合本书使用的定义。
+
+\begin{definition}
+若存在正常数 \(B\)，使得对任意初始上界 \(R>0\) 和任意 \(\varepsilon>0\)，都存在有限时间 \(T(R,\varepsilon)\)，使得只要
+\[
+  V(0)\le R,
+\]
+就有
+\[
+  V(t)\le B+\varepsilon,
+  \qquad
+  t\ge T(R,\varepsilon),
+\]
+则称 \(V(t)\) 是一致最终有界的。这里的 \(B\) 称为最终界（ultimate bound）。
+\end{definition}
+
+对式 \eqref{eq:uub-starting-inequality} 来说，可以取
+\begin{equation}
+  B=\frac{C}{\alpha}.
+  \label{eq:uub-ultimate-bound}
+\end{equation}
+所以 \(\alpha\) 越大、\(C\) 越小，最终界越小。这个结论和第十三章对 \(\sigma\)-修改的讨论是一致的：\(\sigma\)-修改让参数不容易漂移，但证明里多出来的常数 \(C\) 决定了最终误差范围不一定能压到零。
+
+\begin{examplebox}[title=三个不同的最终界]
+设
+\[
+  \dot V\le-\alpha V+C.
+\]
+若 \(\alpha=1,C=1\)，最终界是
+\[
+  \frac{C}{\alpha}=1.
+\]
+若 \(\alpha=2,C=1\)，最终界是
+\[
+  \frac{C}{\alpha}=\frac{1}{2}.
+\]
+若 \(\alpha=1,C=3\)，最终界是
+\[
+  \frac{C}{\alpha}=3.
+\]
+所以 \(\alpha\) 可以理解成拉回强度，\(C\) 可以理解成残余扰动或偏差强度。拉回越强、残余越小，最终界越小。
+\end{examplebox}
+
+\section{从 \texorpdfstring{\(V\)}{V} 的界推出误差的界}
+
+Lyapunov 分析最后真正关心的通常不是 \(V\) 本身，而是系统误差、状态和参数估计。下一步要把 \(V\) 的最终界转成这些量的最终界。
+
+先看标量情形。第十三章式 \eqref{eq:sigma-lyapunov} 使用的 Lyapunov 函数是
+\begin{equation}
+  V=\frac{1}{2}e^2+\frac{1}{2\gamma}\tilde\theta^2,
+  \qquad
+  \gamma>0.
+  \label{eq:uub-scalar-lyapunov}
+\end{equation}
+如果已经知道
+\[
+  V(t)\le B,
+\]
+那么因为式 \eqref{eq:uub-scalar-lyapunov} 中每一项都非负，所以可以分别得到 \(e\) 和 \(\tilde\theta\) 的界。
+
+\begin{proofbox}
+由式 \eqref{eq:uub-scalar-lyapunov}，
+\[
+  V
+  =
+  \frac{1}{2}e^2+\frac{1}{2\gamma}\tilde\theta^2.
+\]
+因为
+\[
+  \frac{1}{2\gamma}\tilde\theta^2\ge0,
+\]
+所以
+\[
+  V
+  =
+  \frac{1}{2}e^2+\frac{1}{2\gamma}\tilde\theta^2
+  \ge
+  \frac{1}{2}e^2.
+\]
+若 \(V\le B\)，则
+\[
+  \frac{1}{2}e^2\le V\le B.
+\]
+因此
+\[
+  e^2\le2B,
+  \qquad
+  \abs{e}\le\sqrt{2B}.
+\]
+
+同理，因为
+\[
+  \frac{1}{2}e^2\ge0,
+\]
+所以
+\[
+  V
+  =
+  \frac{1}{2}e^2+\frac{1}{2\gamma}\tilde\theta^2
+  \ge
+  \frac{1}{2\gamma}\tilde\theta^2.
+\]
+若 \(V\le B\)，则
+\[
+  \frac{1}{2\gamma}\tilde\theta^2\le V\le B.
+\]
+因此
+\[
+  \tilde\theta^2\le2\gamma B,
+  \qquad
+  \abs{\tilde\theta}\le\sqrt{2\gamma B}.
+\]
+\end{proofbox}
+
+如果把 \(B\) 取成最终界附近的量
+\[
+  B=\frac{C}{\alpha}+\varepsilon,
+\]
+就得到
+\[
+  \abs{e(t)}
+  \le
+  \sqrt{
+    2
+    \left(
+      \frac{C}{\alpha}+\varepsilon
+    \right)
+  },
+  \qquad
+  t\ge T,
+\]
+以及
+\[
+  \abs{\tilde\theta(t)}
+  \le
+  \sqrt{
+    2\gamma
+    \left(
+      \frac{C}{\alpha}+\varepsilon
+    \right)
+  },
+  \qquad
+  t\ge T.
+\]
+这说明 \(V\) 的一致最终有界会直接推出误差和参数误差的一致最终有界。
+
+\section{矩阵情形下怎样得到界}
+
+多维 MRAC 里，Lyapunov 函数通常含有二次型和 Frobenius 范数。以第十三章矩阵版的式 \eqref{eq:sigma-matrix-lyapunov} 为例：
+\begin{equation}
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  +
+  \frac{1}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2.
+  \label{eq:uub-matrix-lyapunov}
+\end{equation}
+这里 \(\mat{P}\succ0\)，\(\gamma_x,\gamma_r>0\)。根据第二章式 \eqref{eq:quadratic-eigenvalue-bounds}，有
+\begin{equation}
+  \lambda_{\min}(\mat{P})\norm{\vect{e}}^2
+  \le
+  \vect{e}\transpose\mat{P}\vect{e}
+  \le
+  \lambda_{\max}(\mat{P})\norm{\vect{e}}^2.
+  \label{eq:uub-quadratic-bound-recalled}
+\end{equation}
+因此，只要 \(V\) 有界，\(\vect{e}\)、\(\tilde{\mat{K}}_x\)、\(\tilde{\mat{K}}_r\) 都有界。
+
+\begin{proofbox}
+由式 \eqref{eq:uub-matrix-lyapunov}，
+\[
+  V
+  =
+  \vect{e}\transpose\mat{P}\vect{e}
+  +
+  \frac{1}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  +
+  \frac{1}{\gamma_r}
+  \norm{\tilde{\mat{K}}_r}_F^2.
+\]
+三个项都是非负的。先看误差项。因为后两项非负，所以
+\[
+  V\ge \vect{e}\transpose\mat{P}\vect{e}.
+\]
+再由式 \eqref{eq:uub-quadratic-bound-recalled}，
+\[
+  \vect{e}\transpose\mat{P}\vect{e}
+  \ge
+  \lambda_{\min}(\mat{P})\norm{\vect{e}}^2.
+\]
+两式合起来：
+\[
+  V
+  \ge
+  \lambda_{\min}(\mat{P})\norm{\vect{e}}^2.
+\]
+若 \(V\le B\)，则
+\[
+  \lambda_{\min}(\mat{P})\norm{\vect{e}}^2
+  \le
+  B.
+\]
+由于 \(\mat{P}\succ0\)，所以 \(\lambda_{\min}(\mat{P})>0\)，于是
+\begin{equation}
+  \norm{\vect{e}}
+  \le
+  \sqrt{
+    \frac{B}{\lambda_{\min}(\mat{P})}
+  }.
+  \label{eq:uub-matrix-error-bound}
+\end{equation}
+
+再看参数矩阵。因为
+\[
+  V\ge
+  \frac{1}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2,
+\]
+所以若 \(V\le B\)，则
+\[
+  \frac{1}{\gamma_x}
+  \norm{\tilde{\mat{K}}_x}_F^2
+  \le
+  B.
+\]
+两边同乘以 \(\gamma_x>0\)：
+\[
+  \norm{\tilde{\mat{K}}_x}_F^2
+  \le
+  \gamma_x B.
+\]
+因此
+\begin{equation}
+  \norm{\tilde{\mat{K}}_x}_F
+  \le
+  \sqrt{\gamma_x B}.
+  \label{eq:uub-matrix-kx-bound}
+\end{equation}
+同理，
+\begin{equation}
+  \norm{\tilde{\mat{K}}_r}_F
+  \le
+  \sqrt{\gamma_r B}.
+  \label{eq:uub-matrix-kr-bound}
+\end{equation}
+\end{proofbox}
+
+把
+\[
+  B=\frac{C}{\alpha}+\varepsilon
+\]
+代入式 \eqref{eq:uub-matrix-error-bound}、式 \eqref{eq:uub-matrix-kx-bound} 和式 \eqref{eq:uub-matrix-kr-bound}，就得到多维情形下的最终界。也就是说，当 \(t\ge T\) 时，
+\begin{align}
+  \norm{\vect{e}(t)}
+  &\le
+  \sqrt{
+    \frac{
+      \frac{C}{\alpha}+\varepsilon
+    }{
+      \lambda_{\min}(\mat{P})
+    }
+  },
+  \label{eq:uub-final-e-bound}
+  \\
+  \norm{\tilde{\mat{K}}_x(t)}_F
+  &\le
+  \sqrt{
+    \gamma_x
+    \left(
+      \frac{C}{\alpha}+\varepsilon
+    \right)
+  },
+  \label{eq:uub-final-kx-bound}
+  \\
+  \norm{\tilde{\mat{K}}_r(t)}_F
+  &\le
+  \sqrt{
+    \gamma_r
+    \left(
+      \frac{C}{\alpha}+\varepsilon
+    \right)
+  }.
+  \label{eq:uub-final-kr-bound}
+\end{align}
+这里可以看出一个重要事实：Lyapunov 函数的最终界不是一句空话，它会通过正定矩阵和范数不等式变成每个具体误差信号的界。
+
+\section{UUB 和渐近收敛的区别}
+
+最后，把 UUB 和渐近收敛分清楚。
+
+如果能够证明
+\[
+  \dot V\le -\alpha V,
+  \qquad
+  \alpha>0,
+\]
+那么按照本章同样的推导，只需取 \(C=0\)，得到
+\[
+  V(t)\le e^{-\alpha t}V(0).
+\]
+此时
+\[
+  V(t)\to0.
+\]
+这对应指数收敛。
+
+但鲁棒自适应控制里常见的是
+\[
+  \dot V\le-\alpha V+C,
+  \qquad
+  C>0.
+\]
+这时只能推出
+\[
+  \limsup_{t\to\infty}V(t)\le\frac{C}{\alpha}.
+\]
+只要 \(C\) 不为零，就不能从这个不等式推出 \(V(t)\to0\)。它能保证的是：信号不会无限发散，而是最终进入一个由 \(C/\alpha\) 决定的范围。
+
+这正是鲁棒自适应控制的典型结论。标准 MRAC 在理想条件下追求收敛；鲁棒 MRAC 在不理想条件下追求有界，而且要知道这个界从哪里来、由哪些设计量决定。第十三章的 \(\sigma\)-修改、第十四章的投影算法，以及后面要讲的死区修改和归一化，都可以放在这个框架里理解。
