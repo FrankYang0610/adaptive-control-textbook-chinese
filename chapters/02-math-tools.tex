@@ -669,6 +669,7 @@ Frobenius 内积也满足 Cauchy--Schwarz 不等式：
   \label{eq:induced-matrix-2-norm-bound}
 \end{equation}
 式 \eqref{eq:frobenius-norm-definition} 和式 \eqref{eq:induced-matrix-2-norm-definition} 都是矩阵范数，但含义不同：Frobenius 范数像是在量矩阵元素的整体大小；诱导 \(2\)-范数量的是矩阵对向量的最大放大能力。后面如果写 \(\norm{\mat{B}}_2\)，指的是诱导 \(2\)-范数；如果写 \(\norm{\mat{B}}_F\)，指的是 Frobenius 范数。
+诱导 \(2\)-范数的具体计算需要用到特征值。等下面介绍完特征值以后，我们会在式 \eqref{eq:induced-2-norm-eigenvalue-formula} 给出它的常用求法。
 
 这个结果在多维自适应控制里很方便。参数误差如果是一个矩阵 $\tilde{\mat{K}}$，就不能再简单写成一个标量平方；这时可以用
 \begin{equation}
@@ -777,6 +778,224 @@ Frobenius 内积也满足 Cauchy--Schwarz 不等式：
   \label{eq:quadratic-eigenvalue-bounds-preview}
 \end{equation}
 式 \eqref{eq:quadratic-eigenvalue-bounds-preview} 的意思是：二次型 $\vect{x}\transpose\mat{P}\vect{x}$ 至少像 $\lambda_{\min}(\mat{P})\norm{\vect{x}}^2$ 那样大，至多像 $\lambda_{\max}(\mat{P})\norm{\vect{x}}^2$ 那样大。最小和最大特征值给出了这个“能量度量”的上下界。
+
+\subsection{诱导二范数怎样计算}
+
+现在回到式 \eqref{eq:induced-matrix-2-norm-definition} 中的诱导 \(2\)-范数。它的定义是
+\[
+  \norm{\mat{B}}_2
+  =
+  \max_{\vect{u}\ne\vect{0}}
+  \frac{\norm{\mat{B}\vect{u}}}{\norm{\vect{u}}}.
+\]
+这个定义很直观，但直接从定义去找“哪个方向放大最多”并不方便。实际计算时，通常先计算 \(\mat{B}\transpose\mat{B}\)，再看它的最大特征值：
+\begin{equation}
+  \norm{\mat{B}}_2
+  =
+  \sqrt{
+    \lambda_{\max}(\mat{B}\transpose\mat{B})
+  }.
+  \label{eq:induced-2-norm-eigenvalue-formula}
+\end{equation}
+这里 \(\lambda_{\max}(\mat{B}\transpose\mat{B})\) 表示矩阵 \(\mat{B}\transpose\mat{B}\) 的最大特征值。注意，不是直接取 \(\mat{B}\) 的最大特征值，而是先形成 \(\mat{B}\transpose\mat{B}\)。原因是 \(\norm{\mat{B}\vect{u}}\) 是长度，长度平方自然会产生 \((\mat{B}\vect{u})\transpose(\mat{B}\vect{u})\)。
+
+\begin{proofbox}
+证明式 \eqref{eq:induced-2-norm-eigenvalue-formula}。从定义出发，先把比值平方：
+\begin{align}
+  \left(
+    \frac{\norm{\mat{B}\vect{u}}}{\norm{\vect{u}}}
+  \right)^2
+  &=
+  \frac{\norm{\mat{B}\vect{u}}^2}{\norm{\vect{u}}^2}
+  \notag\\
+  &=
+  \frac{
+    (\mat{B}\vect{u})\transpose(\mat{B}\vect{u})
+  }{
+    \vect{u}\transpose\vect{u}
+  }
+  \notag\\
+  &=
+  \frac{
+    \vect{u}\transpose\mat{B}\transpose\mat{B}\vect{u}
+  }{
+    \vect{u}\transpose\vect{u}
+  }.
+  \label{eq:induced-2-proof-rayleigh}
+\end{align}
+令
+\[
+  \mat{P}=\mat{B}\transpose\mat{B}.
+\]
+则 \(\mat{P}\) 是对称矩阵，并且对任意 \(\vect{u}\)，有
+\[
+  \vect{u}\transpose\mat{P}\vect{u}
+  =
+  \vect{u}\transpose\mat{B}\transpose\mat{B}\vect{u}
+  =
+  \norm{\mat{B}\vect{u}}^2
+  \ge0.
+\]
+
+对称矩阵可以选取一组互相正交、长度为 \(1\) 的特征向量。记这些特征向量为
+\[
+  \vect{q}_1,\vect{q}_2,\ldots,\vect{q}_n,
+\]
+对应特征值为
+\[
+  \lambda_1,\lambda_2,\ldots,\lambda_n.
+\]
+任意非零向量 \(\vect{u}\) 都可以沿这些特征向量展开：
+\[
+  \vect{u}
+  =
+  z_1\vect{q}_1+z_2\vect{q}_2+\cdots+z_n\vect{q}_n.
+\]
+因为这些特征向量互相正交且长度为 \(1\)，所以
+\begin{equation}
+  \vect{u}\transpose\vect{u}
+  =
+  z_1^2+z_2^2+\cdots+z_n^2.
+  \label{eq:induced-2-proof-u-norm}
+\end{equation}
+又因为 \(\mat{P}\vect{q}_i=\lambda_i\vect{q}_i\)，所以
+\begin{equation}
+  \vect{u}\transpose\mat{P}\vect{u}
+  =
+  \lambda_1z_1^2+\lambda_2z_2^2+\cdots+\lambda_nz_n^2.
+  \label{eq:induced-2-proof-p-quadratic}
+\end{equation}
+设最大特征值为 \(\lambda_{\max}(\mat{P})\)。由
+\[
+  \lambda_i\le\lambda_{\max}(\mat{P})
+\]
+可得
+\begin{align}
+  \vect{u}\transpose\mat{P}\vect{u}
+  &=
+  \sum_{i=1}^{n}\lambda_i z_i^2
+  \notag\\
+  &\le
+  \sum_{i=1}^{n}\lambda_{\max}(\mat{P}) z_i^2
+  \notag\\
+  &=
+  \lambda_{\max}(\mat{P})
+  \sum_{i=1}^{n} z_i^2
+  \notag\\
+  &=
+  \lambda_{\max}(\mat{P})
+  \vect{u}\transpose\vect{u}.
+  \label{eq:induced-2-proof-upper-bound}
+\end{align}
+因此
+\[
+  \frac{
+    \vect{u}\transpose\mat{P}\vect{u}
+  }{
+    \vect{u}\transpose\vect{u}
+  }
+  \le
+  \lambda_{\max}(\mat{P}).
+\]
+另一方面，如果 \(\vect{u}\) 取为最大特征值对应的特征向量，那么上面的比值正好等于 \(\lambda_{\max}(\mat{P})\)。所以最大值就是 \(\lambda_{\max}(\mat{P})\)。
+
+回到 \(\mat{P}=\mat{B}\transpose\mat{B}\)，由式 \eqref{eq:induced-2-proof-rayleigh} 得
+\[
+  \max_{\vect{u}\ne\vect{0}}
+  \left(
+    \frac{\norm{\mat{B}\vect{u}}}{\norm{\vect{u}}}
+  \right)^2
+  =
+  \lambda_{\max}(\mat{B}\transpose\mat{B}).
+\]
+两边开平方，就得到式 \eqref{eq:induced-2-norm-eigenvalue-formula}。
+\end{proofbox}
+
+因此，求诱导 \(2\)-范数可以按下面三步来：
+\[
+  \mat{B}
+  \quad\longrightarrow\quad
+  \mat{B}\transpose\mat{B}
+  \quad\longrightarrow\quad
+  \lambda_{\max}(\mat{B}\transpose\mat{B})
+  \quad\longrightarrow\quad
+  \sqrt{\lambda_{\max}(\mat{B}\transpose\mat{B})}.
+\]
+
+例如
+\[
+  \mat{B}
+  =
+  \begin{bmatrix}
+    1 & 2\\
+    0 & 1
+  \end{bmatrix}.
+\]
+先计算
+\[
+  \mat{B}\transpose\mat{B}
+  =
+  \begin{bmatrix}
+    1 & 0\\
+    2 & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & 2\\
+    0 & 1
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 2\\
+    2 & 5
+  \end{bmatrix}.
+\]
+求它的特征值：
+\begin{align}
+  \det\!\left(
+    \lambda\mat{I}-\mat{B}\transpose\mat{B}
+  \right)
+  &=
+  \det
+  \begin{bmatrix}
+    \lambda-1 & -2\\
+    -2 & \lambda-5
+  \end{bmatrix}
+  \notag\\
+  &=
+  (\lambda-1)(\lambda-5)-4
+  \notag\\
+  &=
+  \lambda^2-6\lambda+1.
+\end{align}
+令它等于零，得到
+\[
+  \lambda
+  =
+  3\pm2\sqrt{2}.
+\]
+所以最大特征值是
+\[
+  \lambda_{\max}(\mat{B}\transpose\mat{B})
+  =
+  3+2\sqrt{2}.
+\]
+于是
+\[
+  \norm{\mat{B}}_2
+  =
+  \sqrt{3+2\sqrt{2}}
+  =
+  1+\sqrt{2}.
+\]
+
+如果 \(\mat{B}\) 本身是对称矩阵，还有一个更简单的结论：
+\begin{equation}
+  \norm{\mat{B}}_2
+  =
+  \max_i \abs{\lambda_i(\mat{B})}.
+  \label{eq:symmetric-induced-2-norm}
+\end{equation}
+也就是说，对称矩阵的诱导 \(2\)-范数等于它所有特征值绝对值中的最大者。非对称矩阵一般不能这样直接取 \(\mat{B}\) 的特征值，仍然要回到式 \eqref{eq:induced-2-norm-eigenvalue-formula}。
 
 \subsection{矩阵语言在控制中的意义}
 
